@@ -26,4 +26,5 @@ def problems(mutation: Mutation, root: pathlib.Path) -> list[str]:
         + runners.weak_expects(mutation)
         + runners.go_stale_names(mutation, root)
         + runners.pytest_stale_names(mutation, root)
+        + runners.js_stale_names(mutation, root)
     )

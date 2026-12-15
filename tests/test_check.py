@@ -212,3 +212,151 @@ def test_a_pytest_test_path_may_start_at_the_command_folder(tmp_path):
     (tmp_path / "backend" / "tests" / "test_x.py").write_text("def test_y():\n    pass\n")
     found = _pytest("FAILED tests/test_x.py::test_y", cwd="backend")
     assert runners.pytest_stale_names(found, tmp_path) == []
+
+
+def test_check_finds_a_jest_mutation_with_a_renamed_test(tmp_path, monkeypatch):
+    root = guarded(tmp_path)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("check must not execute Jest")
+
+    monkeypatch.setattr("subprocess.Popen", must_not_run)
+    tests = root / "tests"
+    tests.mkdir()
+    (tests / "refund.test.js").write_text(
+        """import {describe, test, it} from '@jest/globals';
+        describe("refund", () => {
+            describe('an exception', function () {
+                test.only(/* old title removed */ "requires approval", () => {});
+            });
+            it('allows a small amount', () => {});
+        });
+        describe('another suite', () => {
+            it('needs approval', () => {});
+        });
+        """,
+        encoding="utf-8",
+    )
+    spec = root / "spec.json"
+    for title, status in (
+        ("refund \u203a an exception \u203a requires approval", 0),
+        ("refund \u203a allows a small amount", 0),
+        ("another suite \u203a needs approval", 0),
+        ("refund \u203a allows a small", 0),  # expect is a substring of the failure line
+        ("refund \u203a an exception \u203a needs approval", 1),
+        ("old refund suite \u203a allows a small amount", 1),
+    ):
+        write_spec(
+            spec, mutation(cmd="npx jest --runInBand tests/refund.test.js", expect=(f"● {title}",))
+        )
+        assert cli.main(["check", str(spec), "--root", str(root)]) == status, title
+
+
+def test_check_finds_a_vitest_mutation_with_a_renamed_test(tmp_path):
+    root = guarded(tmp_path)
+    tests = root / "frontend"
+    tests.mkdir()
+    (tests / "refunds.spec.mjs").write_text('describe("refund", () => it("new name", () => {}));\n')
+    (tests / "other.spec.ts").write_text('describe("refund", () => it("old name", () => {}));\n')
+    cmd = ("vitest", "run", "refunds.spec.mjs", "other.spec.ts")
+    valid = "FAIL  refunds.spec.mjs > refund > new name"
+    next_file = "FAIL  other.spec.ts > refund > old name"
+    status_only = "FAIL  refunds.spec.mjs [ refunds.spec.mjs ]"
+    old = "FAIL  refunds.spec.mjs > refund > old name"
+    no_suite = "FAIL  refunds.spec.mjs > old suite > new name"
+    problems = check.problems(
+        mutation(cmd=cmd, cwd="frontend", expect=(valid, next_file, status_only, old, no_suite)),
+        root,
+    )
+    assert problems == [
+        'no test is named "refund > old name" in frontend/refunds.spec.mjs',
+        'no test is named "old suite > new name" in frontend/refunds.spec.mjs',
+    ]
+
+
+def test_js_name_check_ignores_comments_strings_and_unrelated_test_like_methods(tmp_path):
+    root = guarded(tmp_path)
+    (root / "t.test.js").write_text(
+        """/* test("fake block", () => {}); */
+        // test('fake line', () => {});
+        const stub = "test('fake string', () => {});";
+        compare.test("not a test", 1);
+        test("it's still here", () => {});""",
+        encoding="utf-8",
+    )
+    spec = mutation(
+        cmd=("jest", "--runTestsByPath", "t.test.js"),
+        expect=(
+            "● it's still here",
+            "● fake block",
+            "● fake line",
+            "● fake string",
+            "● not a test",
+        ),
+    )
+    assert check.problems(spec, root) == [
+        f'no test is named "{name}"'
+        for name in ("fake block", "fake line", "fake string", "not a test")
+    ]
+
+
+def test_js_name_check_skips_dynamic_and_ambiguous_names(tmp_path):
+    root = guarded(tmp_path)
+    source = root / "t.test.ts"
+    spec = mutation(cmd=("npx", "jest", "t.test.ts"), expect=("● generated at run time",))
+    for declaration in (
+        "test(title, () => {});",
+        "test('generated ' + title, () => {});",
+        "test(`${title}`, () => {});",
+        "describe(title, () => it('at run time', () => {}));",
+        "describe.each(cases)('suite %s', () => it('case', () => {}));",
+        "test.concurrent.each(cases)('case %s', () => {});",
+        "test.each`name\n${'generated'}`('$name', () => {});",
+        "import { test as define } from '@jest/globals'; define(title, () => {});",
+        "import * as jest from '@jest/globals'; jest.it(title, () => {});",
+        "const define = it; define(title, () => {});",
+        "require('@jest/globals').test(title, () => {});",
+        "const j = require('@jest/globals'); j.test(title, () => {});",
+    ):
+        source.write_text("test('a known name', () => {});\n" + declaration, encoding="utf-8")
+        assert check.problems(spec, root) == [], declaration
+
+
+def test_js_name_check_does_not_guess_runner_targets(tmp_path):
+    root = guarded(tmp_path)
+    (root / "a.spec.mjs").write_text("test('old name', () => {});\n")
+    for cmd in (
+        "npm run jest -- a.spec.mjs",
+        "jest",
+        "jest a.spec.mjs src",
+        "jest --config a.spec.mjs",
+        "jest --projects a.spec.mjs",
+    ):
+        assert check.problems(mutation(cmd=cmd, expect=("● old name",)), root) == [], cmd
+
+
+def test_js_name_check_uses_quoted_paths_and_skips_config_files(tmp_path):
+    root = guarded(tmp_path)
+    package = root / "frontend"
+    package.mkdir()
+    (package / "two words.spec.ts").write_text("it('new title', () => {});\n")
+    (package / "config.mjs").write_text("it('old title', () => {});\n")
+    sample = mutation(
+        cmd='cd frontend && npx vitest run --config config.mjs "two words.spec.ts"',
+        expect=("FAIL  two words.spec.ts > new title", "FAIL  two words.spec.ts > old title"),
+    )
+    assert check.problems(sample, root) == [
+        'no test is named "old title" in frontend/two words.spec.ts'
+    ]
+
+
+def test_js_names_are_reread_after_an_edit(tmp_path):
+    root = guarded(tmp_path)
+    test = root / "item.test.cjs"
+    test.write_text("test('first', () => {});\n", encoding="utf-8")
+    sample = mutation(cmd="jest item.test.cjs", expect=("● first",))
+    assert check.problems(sample, root) == []
+    test.write_text("test('a different title', () => {});\n", encoding="utf-8")
+    assert check.problems(sample, root) == ['no test is named "first"']
+    test.write_text("// All the tests were deleted.\n", encoding="utf-8")
+    assert check.problems(sample, root) == ['no test is named "first"']
