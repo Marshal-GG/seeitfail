@@ -97,6 +97,17 @@ expect: RefundTest > needsApproval
   where its reports go, such as `junit: reports/*.xml` for
   `pytest --junitxml=reports/junit.xml`.
 
+## Jest
+
+```text
+cmd: npx jest tests/refund.test.js
+expect: ● refund › needs approval
+```
+
+- Jest prints `● <suite> › <test>` for each failing test.
+- When a test file fails to load (`● Test suite failed to run`), seeitfail
+  reports a compile error rather than a failing test.
+
 ## Anything else
 
 Any other command works too, such as `npm test`, `cargo test` or a script of

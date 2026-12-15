@@ -80,6 +80,22 @@
       "new": "            if False:",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
       "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]
+    },
+    {
+      "name": "a Jest suite load failure is counted as a failing test",
+      "file": "src/seeitfail/runners.py",
+      "old": "    JEST: lambda line: line.lstrip().startswith(\"● \") and \"Test suite failed to run\" not in line,",
+      "new": "    JEST: lambda line: line.lstrip().startswith(\"● \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_jest_failure_lines_exclude_suite_load_errors"]
+    },
+    {
+      "name": "a Jest suite load failure is not recognised as a compile error",
+      "file": "src/seeitfail/runners.py",
+      "old": "    JEST: re.compile(r\"Test suite failed to run\"),",
+      "new": "    JEST: re.compile(r\"$^ \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[jest-suite-failed]"]
     }
   ]
 }

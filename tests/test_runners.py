@@ -23,6 +23,8 @@ from seeitfail import runners
         ("node --test test/x.test.mjs", runners.NODE),
         (r".\gradlew.bat testDebugUnitTest", runners.GRADLE),
         ("./gradlew test", runners.GRADLE),
+        ("jest tests/refunds.test.js", runners.JEST),
+        (["npx", "jest"], runners.JEST),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -99,6 +101,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.GO, "--- FAIL: TestX (0.00s)", False),
         (runners.PYTEST, "_____ ERROR collecting tests/test_x.py _____", True),
         (runners.PYTEST, "FAILED tests/test_x.py::test_y", False),
+        (runners.JEST, "  ● Test suite failed to run\n\n    SyntaxError: Unexpected token", True),
+        (runners.JEST, "  ● refund \u203a needs approval", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -109,6 +113,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "go-test-failed",
         "pytest-collection-error",
         "pytest-test-failed",
+        "jest-suite-failed",
+        "jest-test-failed",
         "unknown-runner",
     ],
 )
@@ -122,3 +128,15 @@ def test_expected_texts_and_failure_markers():
     assert runners.missing_expectations(["not ok", "the limit"], output) == []
     assert runners.missing_expectations(["not ok", "passes"], output) == ["passes"]
     assert runners.missing_expectations(["absent"], output) == ["absent"]
+
+
+def test_jest_failure_lines_exclude_suite_load_errors():
+    output = "\n".join(
+        [
+            "FAIL  tests/refund.test.js",
+            "  ● refund \u203a needs approval",
+            "    expect(received).toBe(expected)",
+            "  ● Test suite failed to run",
+        ]
+    )
+    assert runners.failing_tests(runners.JEST, output) == ["● refund \u203a needs approval"]
