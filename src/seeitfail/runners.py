@@ -379,9 +379,7 @@ def _rust_test_names(path: pathlib.Path) -> frozenset[str]:
 
 @functools.cache
 def _read_rust_test_names(path: pathlib.Path, _mtime: int, _size: int) -> frozenset[str]:
-    return frozenset(
-        _RUST_TEST.findall(path.read_text(encoding="utf-8", errors="replace"))
-    )
+    return frozenset(_RUST_TEST.findall(path.read_text(encoding="utf-8", errors="replace")))
 
 
 def pytest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:

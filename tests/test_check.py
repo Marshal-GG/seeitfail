@@ -186,13 +186,11 @@ def _cargo_package(root: pathlib.Path) -> None:
     (crate / "src").mkdir(parents=True)
     (crate / "tests").mkdir()
     (crate / "Cargo.toml").write_text(
-        "[package]\nname = \"refunds\"\nversion = \"0.1.0\"\n",
+        '[package]\nname = "refunds"\nversion = "0.1.0"\n',
         encoding="utf-8",
     )
     (crate / "src" / "lib.rs").write_text(
-        "#[cfg(test)]\nmod tests {\n"
-        "    #[test]\n    fn refund_needs_approval() {}\n"
-        "}\n",
+        "#[cfg(test)]\nmod tests {\n    #[test]\n    fn refund_needs_approval() {}\n}\n",
         encoding="utf-8",
     )
     (crate / "tests" / "refunds.rs").write_text(
@@ -203,13 +201,16 @@ def _cargo_package(root: pathlib.Path) -> None:
 
 def test_cargo_stale_names_check_unit_and_integration_tests(tmp_path):
     _cargo_package(tmp_path)
-    assert runners.cargo_stale_names(
-        _cargo(
-            "test tests::refund_needs_approval ... FAILED",
-            "test external_refund_test ... FAILED",
-        ),
-        tmp_path,
-    ) == []
+    assert (
+        runners.cargo_stale_names(
+            _cargo(
+                "test tests::refund_needs_approval ... FAILED",
+                "test external_refund_test ... FAILED",
+            ),
+            tmp_path,
+        )
+        == []
+    )
     assert runners.cargo_stale_names(
         _cargo("test tests::renamed_refund ... FAILED"),
         tmp_path,
