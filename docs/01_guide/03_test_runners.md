@@ -156,6 +156,18 @@ expect: needsApproval
 - A failed compile (`COMPILATION ERROR`) is reported as a compile error, not a
   failing test.
 
+## .NET
+
+```text
+cmd: dotnet test
+expect: Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]
+```
+
+- `dotnet test` prints `Failed <test name> [<duration>]` for each failing test.
+  The summary starts with `Failed!` and is not a test failure line.
+- A C# compiler error such as `error CS0029:` is reported as a compile error,
+  not a failing test.
+
 ## Swift
 
 ```text
