@@ -160,6 +160,30 @@
       "new": "    MAVEN: re.compile(r\"$^ \"),",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[maven-compile-error]"]
+    },
+    {
+      "name": "a swift test command is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    if \"test\" in programs and \"swift\" in programs:\n        return SWIFT",
+      "new": "    if False:\n        return SWIFT",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_the_runner_a_command_runs[swift]"]
+    },
+    {
+      "name": "swift failure output is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    SWIFT: lambda line: (\n        _SWIFT_XCTEST_FAILURE.match(line) is not None\n        or _SWIFT_TESTING_FAILURE.match(line) is not None\n    ),",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_swift_failure_lines_match_xctest_and_swift_testing"]
+    },
+    {
+      "name": "a swift compile error is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    SWIFT: re.compile(r\"error: (?:emit-module command failed|compile command failed)\"),",
+      "new": "    SWIFT: re.compile(r\"$^ \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[swift-compile-driver-error]"]
     }
   ]
 }

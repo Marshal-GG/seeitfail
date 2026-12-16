@@ -26,6 +26,7 @@ NAMES = {
     runners.DART: "dart test",
     runners.GRADLE: "Gradle",
     runners.MAVEN: "Maven",
+    runners.SWIFT: "Swift",
 }
 
 

@@ -31,6 +31,7 @@ VITEST = "vitest"
 CARGO = "cargo test"
 RSPEC = "rspec"
 MAVEN = "maven"
+SWIFT = "swift test"
 
 # Where Gradle and Maven write their JUnit XML reports, below the folder they run in.
 GRADLE_REPORTS = "**/build/test-results/**/*.xml"
@@ -43,6 +44,9 @@ DEFAULT_REPORTS: dict[str, str] = {
 # Node's test runner marks a failing test's line with one of these.
 FAILURE_MARKERS = ("not ok", "✖")
 
+_SWIFT_XCTEST_FAILURE = re.compile(r"^\s*Test Case '.+' failed \([^)]+\)\.$")
+_SWIFT_TESTING_FAILURE = re.compile(r"^\s*✘ Test .+ failed after .+\.$")
+
 # A line that reports a failing test, for each runner.
 _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     FLUTTER: lambda line: "[E]" in line,
@@ -54,6 +58,10 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     VITEST: lambda line: line.lstrip().startswith("FAIL ") and " > " in line,
     CARGO: lambda line: line.lstrip().startswith("test ") and line.rstrip().endswith(" ... FAILED"),
     RSPEC: lambda line: line.lstrip().startswith("rspec ") and " # " in line,
+    SWIFT: lambda line: (
+        _SWIFT_XCTEST_FAILURE.match(line) is not None
+        or _SWIFT_TESTING_FAILURE.match(line) is not None
+    ),
 }
 
 # What a runner prints when the code did not compile, so that no test ran.
@@ -68,6 +76,7 @@ _COMPILE_ERROR = {
     CARGO: re.compile(r"error: could not compile"),
     RSPEC: re.compile(r"An error occurred while loading"),
     MAVEN: re.compile(r"COMPILATION ERROR"),
+    SWIFT: re.compile(r"error: (?:emit-module command failed|compile command failed)"),
 }
 
 
@@ -151,6 +160,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return VITEST
     if "test" in programs and "cargo" in programs:
         return CARGO
+    if "test" in programs and "swift" in programs:
+        return SWIFT
     if "rspec" in programs:
         return RSPEC
     if programs & {"mvn", "mvnw"}:

@@ -34,6 +34,8 @@ from seeitfail import runners
         ("mvn test", runners.MAVEN),
         (["./mvnw", "test"], runners.MAVEN),
         (r".\mvnw.cmd test", runners.MAVEN),
+        pytest.param("swift test", runners.SWIFT, id="swift"),
+        pytest.param(["swift", "test"], runners.SWIFT, id="swift-array"),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -162,6 +164,22 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.RSPEC, "rspec ./spec/refund_spec.rb:4 # refund needs approval", False),
         (runners.MAVEN, "[ERROR] COMPILATION ERROR : \n[ERROR] /src/Refund.java:[4,1] ...", True),
         (runners.MAVEN, "[ERROR] Failures: \n[ERROR]   RefundTest.needsApproval", False),
+        (
+            runners.SWIFT,
+            "error: emit-module command failed with exit code 1 (use -v to see invocation)",
+            True,
+        ),
+        (
+            runners.SWIFT,
+            "error: compile command failed due to signal 9",
+            True,
+        ),
+        (
+            runners.SWIFT,
+            "/Tests/RefundTests.swift:5:3: error: -[RefundTests testNeedsApproval]: "
+            "XCTAssertEqual failed",
+            False,
+        ),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -182,6 +200,9 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "rspec-example-failed",
         "maven-compile-error",
         "maven-test-failed",
+        "swift-compile-driver-error",
+        "swift-compiler-command-error",
+        "swift-test-assertion-failure",
         "unknown-runner",
     ],
 )
@@ -247,4 +268,19 @@ def test_rspec_failure_lines_match_failed_examples():
     )
     assert runners.failing_tests(runners.RSPEC, output) == [
         "rspec ./spec/refund_spec.rb:4 # refund needs approval"
+    ]
+
+
+def test_swift_failure_lines_match_xctest_and_swift_testing():
+    output = "\n".join(
+        [
+            "Test Case 'RefundTests.testNeedsApproval' failed (0.001 seconds).",
+            "Test Case 'RefundTests.testOther' passed (0.001 seconds).",
+            "✘ Test needsApproval() failed after 0.001 seconds.",
+            "✔ Test otherCase() passed after 0.001 seconds.",
+        ]
+    )
+    assert runners.failing_tests(runners.SWIFT, output) == [
+        "Test Case 'RefundTests.testNeedsApproval' failed (0.001 seconds).",
+        "✘ Test needsApproval() failed after 0.001 seconds.",
     ]
