@@ -326,6 +326,64 @@ def go_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     return problems
 
 
+_CARGO_FAILED_TEST = re.compile(r"^test (?P<path>\S+) \.\.\. FAILED$")
+_RUST_TEST = re.compile(
+    r"^\s*#\[\s*test\s*\]\s*(?:#\[[^\]]*\]\s*)*"
+    r"(?:pub(?:\([^)]*\))?\s+)?fn\s+(?P<name>\w+)\b",
+    re.M,
+)
+
+
+def cargo_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Each failed test a ``cargo test`` mutation expects that no ``#[test]`` names."""
+    if kind(mutation.cmd) != CARGO:
+        return []
+    expected = [
+        match["path"].rsplit("::", 1)[-1]
+        for text in mutation.expect
+        if (match := _CARGO_FAILED_TEST.fullmatch(text.strip()))
+    ]
+    if not expected:
+        return []
+
+    found = words(mutation.cmd)
+    crate = _cwd(mutation, root, found)
+    for index, word in enumerate(found):
+        if word == "--manifest-path" and index + 1 < len(found):
+            manifest = pathlib.Path(found[index + 1])
+            crate = manifest.parent if manifest.name == "Cargo.toml" else manifest
+            if not manifest.is_absolute():
+                crate = _cwd(mutation, root, found) / crate
+            break
+        if word.startswith("--manifest-path="):
+            manifest = pathlib.Path(word.split("=", 1)[1])
+            crate = manifest.parent if manifest.name == "Cargo.toml" else manifest
+            if not manifest.is_absolute():
+                crate = _cwd(mutation, root, found) / crate
+            break
+
+    declared = {
+        name
+        for folder in (crate / "src", crate / "tests")
+        if folder.is_dir()
+        for path in folder.rglob("*.rs")
+        for name in _rust_test_names(path)
+    }
+    return [f'no test is named "{name}"' for name in expected if name not in declared]
+
+
+def _rust_test_names(path: pathlib.Path) -> frozenset[str]:
+    stat = path.stat()
+    return _read_rust_test_names(path, stat.st_mtime_ns, stat.st_size)
+
+
+@functools.cache
+def _read_rust_test_names(path: pathlib.Path, _mtime: int, _size: int) -> frozenset[str]:
+    return frozenset(
+        _RUST_TEST.findall(path.read_text(encoding="utf-8", errors="replace"))
+    )
+
+
 def pytest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     """Each ``FAILED <file>::<test>`` a pytest mutation expects whose file or test is gone."""
     if kind(mutation.cmd) != PYTEST:

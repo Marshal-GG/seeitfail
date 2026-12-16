@@ -1,0 +1,23 @@
+{
+  "about": "Cargo tests whose expected failures have been renamed or removed.",
+  "mutations": [
+    {
+      "name": "a removed cargo test name is not reported as stale",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.cargo_stale_names(mutation, root)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_cargo_test_name_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_cargo_test_name_that_is_gone"
+      ]
+    }
+  ]
+}
