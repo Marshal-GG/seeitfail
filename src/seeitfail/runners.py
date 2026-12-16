@@ -31,6 +31,7 @@ VITEST = "vitest"
 CARGO = "cargo test"
 RSPEC = "rspec"
 MAVEN = "maven"
+DOTNET = "dotnet test"
 
 # Where Gradle and Maven write their JUnit XML reports, below the folder they run in.
 GRADLE_REPORTS = "**/build/test-results/**/*.xml"
@@ -54,6 +55,7 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     VITEST: lambda line: line.lstrip().startswith("FAIL ") and " > " in line,
     CARGO: lambda line: line.lstrip().startswith("test ") and line.rstrip().endswith(" ... FAILED"),
     RSPEC: lambda line: line.lstrip().startswith("rspec ") and " # " in line,
+    DOTNET: lambda line: re.match(r"^\s*Failed .+ \[[^\]]+\]$", line) is not None,
 }
 
 # What a runner prints when the code did not compile, so that no test ran.
@@ -68,6 +70,7 @@ _COMPILE_ERROR = {
     CARGO: re.compile(r"error: could not compile"),
     RSPEC: re.compile(r"An error occurred while loading"),
     MAVEN: re.compile(r"COMPILATION ERROR"),
+    DOTNET: re.compile(r"\berror CS\d+:"),
 }
 
 
@@ -151,6 +154,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return VITEST
     if "test" in programs and "cargo" in programs:
         return CARGO
+    if "test" in programs and "dotnet" in programs:
+        return DOTNET
     if "rspec" in programs:
         return RSPEC
     if programs & {"mvn", "mvnw"}:

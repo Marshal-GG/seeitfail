@@ -34,6 +34,8 @@ from seeitfail import runners
         ("mvn test", runners.MAVEN),
         (["./mvnw", "test"], runners.MAVEN),
         (r".\mvnw.cmd test", runners.MAVEN),
+        pytest.param("dotnet test", runners.DOTNET, id="dotnet"),
+        pytest.param(["dotnet.exe", "test"], runners.DOTNET, id="dotnet-exe"),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -162,6 +164,17 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.RSPEC, "rspec ./spec/refund_spec.rb:4 # refund needs approval", False),
         (runners.MAVEN, "[ERROR] COMPILATION ERROR : \n[ERROR] /src/Refund.java:[4,1] ...", True),
         (runners.MAVEN, "[ERROR] Failures: \n[ERROR]   RefundTest.needsApproval", False),
+        (
+            runners.DOTNET,
+            r"Refunds.Tests\Broken.cs(2,31): error CS0029: "
+            "Cannot implicitly convert type 'string' to 'int'",
+            True,
+        ),
+        (
+            runners.DOTNET,
+            "  Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]",
+            False,
+        ),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -182,6 +195,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "rspec-example-failed",
         "maven-compile-error",
         "maven-test-failed",
+        "dotnet-compile-error",
+        "dotnet-test-failed",
         "unknown-runner",
     ],
 )
@@ -247,4 +262,19 @@ def test_rspec_failure_lines_match_failed_examples():
     )
     assert runners.failing_tests(runners.RSPEC, output) == [
         "rspec ./spec/refund_spec.rb:4 # refund needs approval"
+    ]
+
+
+def test_dotnet_failure_lines_match_named_tests_but_not_summary():
+    output = "\n".join(
+        [
+            "  Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]",
+            "  Failed Refunds.Tests.RefundTest.OtherCase [1.2 s]",
+            "Failed!  - Failed:     2, Passed:     1, Skipped:     0, Total:     3, "
+            "Duration: 174 ms - Refunds.Tests.dll (net10.0)",
+        ]
+    )
+    assert runners.failing_tests(runners.DOTNET, output) == [
+        "Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]",
+        "Failed Refunds.Tests.RefundTest.OtherCase [1.2 s]",
     ]

@@ -160,6 +160,30 @@
       "new": "    MAVEN: re.compile(r\"$^ \"),",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[maven-compile-error]"]
+    },
+    {
+      "name": "a dotnet command is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    if \"test\" in programs and \"dotnet\" in programs:\n        return DOTNET",
+      "new": "    if False:\n        return DOTNET",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_the_runner_a_command_runs[dotnet]"]
+    },
+    {
+      "name": "a dotnet failing-test line is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    DOTNET: lambda line: re.match(r\"^\\s*Failed .+ \\[[^\\]]+\\]$\", line) is not None,",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_dotnet_failure_lines_match_named_tests_but_not_summary"]
+    },
+    {
+      "name": "a dotnet C# compiler error is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    DOTNET: re.compile(r\"\\berror CS\\d+:\"),",
+      "new": "    DOTNET: re.compile(r\"$^ \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[dotnet-compile-error]"]
     }
   ]
 }
