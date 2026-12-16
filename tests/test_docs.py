@@ -16,6 +16,7 @@ CHANGELOG = ROOT / "CHANGELOG.md"
 # What each runner is called in the README and in the guide's headings.
 NAMES = {
     runners.PYTEST: "pytest",
+    runners.UNITTEST: "unittest",
     runners.JEST: "Jest",
     runners.VITEST: "Vitest",
     runners.NODE: "node --test",

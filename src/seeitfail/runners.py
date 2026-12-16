@@ -23,6 +23,7 @@ from seeitfail.spec import Mutation, split_command
 FLUTTER = "flutter test"
 DART = "dart test"
 PYTEST = "pytest"
+UNITTEST = "unittest"
 GO = "go test"
 NODE = "node --test"
 GRADLE = "gradle"
@@ -53,6 +54,9 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     FLUTTER: lambda line: "[E]" in line,
     DART: lambda line: "[E]" in line,
     PYTEST: lambda line: line.startswith(("FAILED ", "ERROR ")),
+    UNITTEST: lambda line: (
+        line.startswith(("FAIL: ", "ERROR: ")) and "(unittest.loader._FailedTest." not in line
+    ),
     GO: lambda line: line.lstrip().startswith("--- FAIL:"),
     NODE: lambda line: line.lstrip().startswith(("not ok ", "✖ ")),
     JEST: lambda line: line.lstrip().startswith("● ") and "Test suite failed to run" not in line,
@@ -71,6 +75,7 @@ _COMPILE_ERROR = {
     GRADLE: re.compile(r"> Task \S*:compile\S* FAILED|Execution failed for task '\S*:compile\S*'"),
     GO: re.compile(r"\[(?:build|setup) failed\]"),
     PYTEST: re.compile(r"ERROR collecting "),
+    UNITTEST: re.compile(r"^ImportError: Failed to import test module:", re.MULTILINE),
     JEST: re.compile(r"Test suite failed to run"),
     VITEST: re.compile(
         r"Transform failed with|Failed to parse source|\bSyntaxError:|Parse failure"
@@ -149,6 +154,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return FLUTTER
     if "test" in programs and "dart" in programs:
         return DART
+    if found and _PYTHON.fullmatch(_program(found[0])) and found[1:3] == ["-m", "unittest"]:
+        return UNITTEST
     if "pytest" in programs:
         return PYTEST
     if "test" in programs and "go" in programs:

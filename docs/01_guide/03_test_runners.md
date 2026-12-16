@@ -24,6 +24,19 @@ expect: FAILED tests/test_refunds.py::test_refund_needs_approval
   test and class named. A class with base classes may inherit its tests, so
   names after it are not checked.
 
+## Python unittest
+
+```text
+cmd: python -m unittest tests.test_refunds
+expect: FAIL: test_needs_approval
+```
+
+- Use `FAIL: <test method>` for an assertion failure, or `ERROR: <test method>`
+  for an unexpected exception in a test. The summary (`FAILED (failures=…)`)
+  is not a test name.
+- When unittest cannot import a test module, seeitfail treats it as a compile
+  error rather than crediting the loader's placeholder as a test failure.
+
 ## flutter test and dart test
 
 ```text

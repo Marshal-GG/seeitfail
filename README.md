@@ -141,6 +141,7 @@ seeitfail can run any command. For these, it also knows how a failing test is re
 `check` makes sure the tests a spec expects still exist:
 
 - pytest
+- Python unittest
 - Jest and Vitest
 - node --test
 - go test

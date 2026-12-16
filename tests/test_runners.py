@@ -314,3 +314,43 @@ def test_swift_failure_lines_match_xctest_and_swift_testing():
         "Test Case 'RefundTests.testNeedsApproval' failed (0.001 seconds).",
         "✘ Test needsApproval() failed after 0.001 seconds.",
     ]
+
+
+@pytest.mark.parametrize(
+    ("command", "expected"),
+    [
+        (["python", "-m", "unittest", "discover"], "unittest"),
+        (["python3", "-m", "unittest"], "unittest"),
+        ([r"C:\venv\Scripts\python.exe", "-m", "unittest"], "unittest"),
+        (["python3", "unittest.py"], ""),
+    ],
+    ids=["python-unittest", "python3-unittest", "windows-unittest", "script-not-unittest"],
+)
+def test_unittest_module_command(command, expected):
+    assert runners.kind(command) == expected
+
+
+def test_unittest_failure_lines_exclude_loader_placeholders_and_summaries():
+    failure = "FAIL: test_needs_approval (tests.refunds.RefundTest.test_needs_approval)"
+    error = "ERROR: test_fault (tests.refunds.RefundTest.test_fault)"
+    output = "\n".join(
+        [
+            failure,
+            error,
+            "ERROR: tests.broken (unittest.loader._FailedTest.tests.broken)",
+            "FAILED (failures=1, errors=2)",
+        ]
+    )
+    assert runners.failing_tests("unittest", output) == [failure, error]
+
+
+def test_unittest_module_import_errors_are_not_test_failures():
+    output = (
+        "ERROR: tests.broken (unittest.loader._FailedTest.tests.broken)\n"
+        "ImportError: Failed to import test module: tests.broken\n"
+        "SyntaxError: invalid syntax"
+    )
+    assert runners.compile_error("unittest", output)
+    assert not runners.compile_error(
+        "unittest", "ERROR: test_fault (tests.refunds.RefundTest.test_fault)\nRuntimeError: oops"
+    )
