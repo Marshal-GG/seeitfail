@@ -6,7 +6,7 @@
 | [Compared with mutation testing](00_overview/02_compared_with_mutation_testing.md) | When to use seeitfail, and when a mutation testing tool |
 | [Writing specs](01_guide/01_writing_specs.md) | The two spec formats, plain text and JSON, field by field, with examples |
 | [Verdicts](01_guide/02_verdicts.md) | What each verdict means, and what to do about it |
-| [Test runners](01_guide/03_test_runners.md) | What seeitfail knows about pytest, Jest, Vitest, node, go, cargo, RSpec, flutter, dart, Gradle and Maven |
+| [Test runners](01_guide/03_test_runners.md) | What seeitfail knows about pytest, Jest, Vitest, node, go, cargo, RSpec, flutter, dart, Gradle, Maven, dotnet and swift |
 | [Continuous integration](01_guide/04_continuous_integration.md) | Running seeitfail in GitHub Actions, as a pre-commit hook, or in any CI |
 | [When code moves](01_guide/05_when_code_moves.md) | Keeping specs up to date with `check` and `find` |
 | [Releasing](05_infrastructure/runbooks/01_releasing.md) | Publishing a new version (for maintainers) |

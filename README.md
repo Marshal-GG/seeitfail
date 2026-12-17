@@ -137,8 +137,8 @@ pre-commit hook too: [continuous integration](https://github.com/Marshal-GG/seei
 
 ## Test runners
 
-seeitfail can run any command. For these, it also knows how a failing test is reported, and
-`check` makes sure the tests a spec expects still exist:
+seeitfail can run any command. For these, it also knows how a failing test is reported, so a
+CAUGHT names the test that caught the break:
 
 - pytest
 - Python unittest
@@ -149,14 +149,17 @@ seeitfail can run any command. For these, it also knows how a failing test is re
 - RSpec
 - flutter test and dart test
 - Gradle and Maven, and anything else that writes JUnit XML reports
-- .NET
-- Swift (swift test)
+- dotnet test
+- swift test
+
+For pytest, Jest, Vitest, go test, cargo test, flutter test and dart test, `check` also makes
+sure the tests a spec expects still exist.
 
 ## Documentation
 
 The [docs](https://github.com/Marshal-GG/seeitfail/blob/main/docs/README.md) cover writing specs, each verdict, each test runner, running seeitfail in
 CI, and how it compares with mutation testing tools. The [examples](https://github.com/Marshal-GG/seeitfail/blob/main/examples/README.md) folder has a
-small working project for each test runner.
+small working project for pytest, go test, node --test and dart test.
 
 ## Licence
 

@@ -4,6 +4,14 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- Two more test runners: dotnet test, and swift test (XCTest and Swift
+  Testing). A CAUGHT names the test that caught the break, and code that
+  does not compile is reported as a compile error, not a failing test.
+- `seeitfail check` finds a cargo test spec whose expected test is gone,
+  from the `#[test]` functions in the crate's `src/` and `tests/`, and a
+  Jest or Vitest spec whose expected test is gone, from the test files the
+  command names, without running them.
+
 ## 2026.12.3 (2026-12-15)
 
 - `seeitfail run` no longer runs a command a last time after the restore

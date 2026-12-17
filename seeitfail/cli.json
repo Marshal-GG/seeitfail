@@ -40,6 +40,17 @@
       "new": "    return 0",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_find.py"],
       "expect": ["FAILED tests/test_find.py::test_find_fails_while_an_anchor_no_longer_applies"]
+    },
+    {
+      "name": "a renamed Jest or Vitest test is not stale",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.js_stale_names(mutation, root)",
+      "new": "        + []",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_jest_mutation_with_a_renamed_test",
+        "FAILED tests/test_check.py::test_check_finds_a_vitest_mutation_with_a_renamed_test"
+      ]
     }
   ]
 }

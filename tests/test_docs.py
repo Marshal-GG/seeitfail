@@ -27,8 +27,8 @@ NAMES = {
     runners.DART: "dart test",
     runners.GRADLE: "Gradle",
     runners.MAVEN: "Maven",
-    runners.DOTNET: ".NET",
-    runners.SWIFT: "Swift",
+    runners.DOTNET: "dotnet test",
+    runners.SWIFT: "swift test",
 }
 
 
@@ -49,8 +49,15 @@ def test_every_runner_has_a_name_for_the_docs():
 
 
 def test_the_readme_lists_every_runner():
-    listed = section(README.read_text(encoding="utf-8"), "Test runners")
-    missing = [NAMES[r] for r in sorted(known_runners()) if NAMES[r] not in listed]
+    # The list's own lines: the section's prose names runners too, and must not stand in for them.
+    listed = [
+        line
+        for line in section(README.read_text(encoding="utf-8"), "Test runners").splitlines()
+        if line.startswith("- ")
+    ]
+    missing = [
+        NAMES[r] for r in sorted(known_runners()) if not any(NAMES[r] in line for line in listed)
+    ]
     assert not missing, f"the README's Test runners list leaves out {missing}"
 
 

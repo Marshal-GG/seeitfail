@@ -118,6 +118,12 @@ expect: ● refund › needs approval
 ```
 
 - Jest prints `● <suite> › <test>` for each failing test.
+- `seeitfail check` reads explicitly named local test files and checks the
+  expected names without running Jest. It understands plain quoted
+  `describe`, `test`, and `it` titles, including nested suites. This is a
+  best-effort scan, not a JavaScript parser. It skips files or titles it
+  cannot resolve, such as JSX with closing tags, namespaced calls, templates
+  and `test.each`.
 - A test file that fails to load (`● Test suite failed to run`) is reported
   as a compile error, not a failing test.
 
@@ -129,6 +135,8 @@ expect: FAIL  refunds.spec.mjs > refund > needs approval
 ```
 
 - Vitest prints `FAIL  <file> > <test>` for each failing test, naming both.
+- `seeitfail check` checks plain quoted names just as it does for Jest, but
+  checks each expected name in the test file that the failure line names.
 - A test file that cannot be parsed or loaded (`SyntaxError:`,
   `Transform failed with`, `Parse failure`) is reported as a compile error, not
   a failing test.
@@ -171,7 +179,7 @@ expect: needsApproval
 - A failed compile (`COMPILATION ERROR`) is reported as a compile error, not a
   failing test.
 
-## .NET
+## dotnet test
 
 ```text
 cmd: dotnet test
@@ -183,7 +191,7 @@ expect: Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]
 - A C# compiler error such as `error CS0029:` is reported as a compile error,
   not a failing test.
 
-## Swift
+## swift test
 
 ```text
 cmd: swift test
