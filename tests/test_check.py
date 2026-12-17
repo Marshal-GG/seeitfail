@@ -446,3 +446,36 @@ def test_js_names_are_reread_after_an_edit(tmp_path):
     assert check.problems(sample, root) == ['no test is named "first"']
     test.write_text("// All the tests were deleted.\n", encoding="utf-8")
     assert check.problems(sample, root) == ['no test is named "first"']
+
+
+def test_check_finds_a_renamed_rspec_example(tmp_path):
+    guarded(tmp_path)
+    spec = tmp_path / "refund_spec.rb"
+    spec.write_text(
+        "RSpec.describe 'refund' do\n"
+        '  context "pending" do\n'
+        "    it 'needs approval' do\n"
+        "      expect(true).to eq(true)\n"
+        "    end\n"
+        "  end\n"
+        "  specify 'outside' do\n"
+        "  end\n"
+        "end\n",
+        encoding="utf-8",
+    )
+
+    def problems(line, title):
+        return check.problems(
+            mutation(
+                cmd=("bundle", "exec", "rspec", spec.name),
+                expect=(f"rspec ./{spec.name}:{line} # {title}",),
+            ),
+            tmp_path,
+        )
+
+    assert not problems(3, "refund pending needs approval")
+    assert not problems(7, "refund outside")
+    assert problems(3, "refund pending renamed")
+    assert "line 3" in problems(4, "refund pending needs approval")[0]
+    spec.write_text('example "case #{id}" do\nend\n', encoding="utf-8")
+    assert not problems(1, "case 1")

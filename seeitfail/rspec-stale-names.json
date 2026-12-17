@@ -1,0 +1,23 @@
+{
+  "about": "RSpec expectations pin the line and full description.",
+  "mutations": [
+    {
+      "name": "a renamed RSpec example is not reported",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.rspec_stale_names(mutation, root)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_renamed_rspec_example"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_renamed_rspec_example"
+      ]
+    }
+  ]
+}

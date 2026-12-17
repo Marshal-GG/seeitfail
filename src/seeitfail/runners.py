@@ -743,3 +743,64 @@ def _shown(path: pathlib.Path, root: pathlib.Path) -> str:
         return path.relative_to(root).as_posix()
     except ValueError:
         return str(path)
+
+
+def _rspec_examples(path: pathlib.Path) -> dict[str, list[int]] | None:
+    """Index simple quoted blocks. An uncertain nesting invalidates the whole file."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError):
+        return None
+    stack: list[str | None] = []
+    examples: dict[str, list[int]] = {}
+    for number, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if re.fullmatch(r"end(?:\s*#.*)?", line):
+            if not stack:
+                return None
+            stack.pop()
+            continue
+        block = re.fullmatch(
+            r"""(?:RSpec\.)?(describe|context|it|specify|example)\s+(["'])(.+?)\2\s+do""",
+            line,
+        )
+        if block:
+            kind_, quote, name = block.groups()
+            if "#{" in name or "\\" in name or quote in name:
+                return None
+            if kind_ in ("describe", "context"):
+                stack.append(name)
+            else:
+                full = " ".join([s for s in stack if s is not None] + [name])
+                examples.setdefault(full, []).append(number)
+                stack.append(None)
+        elif None not in stack and not line.startswith(("require ", "require_relative ")):
+            return None
+    return None if stack else examples
+
+
+def rspec_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Check the file, line and full example name printed by RSpec."""
+    if kind(mutation.cmd) != RSPEC:
+        return []
+    cwd = _cwd(mutation, root, words(mutation.cmd))
+    problems = []
+    for text in mutation.expect:
+        match = re.fullmatch(r"rspec \./(.+\.rb):([0-9]+) # (.+)", text)
+        if not match:
+            continue
+        filename, line, description = match.groups()
+        path = (cwd / filename).resolve()
+        if not path.is_relative_to(root.resolve()) or not path.is_file():
+            continue
+        examples = _rspec_examples(path)
+        if examples is None:
+            continue
+        locations = examples.get(description, [])
+        if not locations:
+            problems.append(f"{text!r} names no example in {filename}")
+        elif int(line) not in locations:
+            problems.append(f"{text!r} now starts on line {locations[0]}")
+    return problems
