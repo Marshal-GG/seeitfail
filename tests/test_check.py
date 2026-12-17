@@ -139,6 +139,36 @@ def test_a_go_mutation_naming_a_renamed_test_is_stale(tmp_path):
     assert runners.go_stale_names(mutation(cmd="pytest -q"), tmp_path) == []
 
 
+def test_a_pytest_path_with_a_space_is_still_checked(tmp_path):
+    # pytest prints the path it was given: a file whose name holds a space, or
+    # an absolute path, must still be read, or the check quietly stops existing.
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test limits.py").write_text("def test_limit():\n    pass\n", encoding="utf-8")
+    stale = _pytest("FAILED tests/test limits.py::test_limit_gone")
+    assert runners.pytest_stale_names(stale, tmp_path) == [
+        'no test or class is named "test_limit_gone" in tests/test limits.py'
+    ]
+    fresh = _pytest("FAILED tests/test limits.py::test_limit")
+    assert runners.pytest_stale_names(fresh, tmp_path) == []
+    windows = _pytest("FAILED C:\\repo\\tests\\test_limits.py::test_limit")
+    assert runners.pytest_stale_names(windows, tmp_path) == [
+        "no test file C:\\repo\\tests\\test_limits.py"
+    ]
+
+
+def test_a_pytest_id_ends_at_its_file(tmp_path):
+    # An expect may keep pytest's message after the file. The file ends at the
+    # first .py that "::", a space or the end follows, not at a later one.
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_limits.py").write_text("def test_limit():\n    pass\n", encoding="utf-8")
+    error = _pytest("ERROR tests/test_limits.py - see conftest.py")
+    assert runners.pytest_stale_names(error, tmp_path) == []
+    spaced = _pytest("FAILED tests/test_limits.py::test_limit - assert 'a.py' in names")
+    assert runners.pytest_stale_names(spaced, tmp_path) == []
+
+
 def test_a_test_file_edited_between_checks_is_read_again(tmp_path):
     # Each version of a test file is read once; an edit makes a new version.
     _go_package(tmp_path)

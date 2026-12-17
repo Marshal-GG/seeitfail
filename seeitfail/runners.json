@@ -210,6 +210,22 @@
       "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[swift-compile-driver-error]"]
     },
     {
+      "name": "a pytest path with a space is not read",
+      "file": "src/seeitfail/runners.py",
+      "old": "_PYTEST_ID = re.compile(\n    r\"^(?:FAILED|ERROR) (?P<file>(?:[A-Za-z]:)?[^:]*?\\.py)(?=::|\\s|$)(?P<rest>(?:::[^\\s\\[]+)*)\"\n)",
+      "new": "_PYTEST_ID = re.compile(\n    r\"^(?:FAILED|ERROR) (?P<file>[^\\s:]+\\.py)(?P<rest>(?:::[^\\s\\[]+)*)\"\n)",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_pytest_path_with_a_space_is_still_checked"]
+    },
+    {
+      "name": "a pytest id is read past its file",
+      "file": "src/seeitfail/runners.py",
+      "old": "[^:]*?\\.py)(?=::|\\s|$)",
+      "new": "[^:]*\\.py)",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_pytest_id_ends_at_its_file"]
+    },
+    {
       "name": "unittest module command is not recognised",
       "file": "src/seeitfail/runners.py",
       "old": "    if found and _PYTHON.fullmatch(_program(found[0])) and found[1:3] == [\"-m\", \"unittest\"]:\n        return UNITTEST",
