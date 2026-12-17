@@ -427,9 +427,10 @@ Tests: 1, Assertions: 0, Errors: 1.
 
 def test_phpunit_fatal_error_is_not_a_test_failure():
     # Output excerpt from PHPUnit 12.5.50, with local paths shortened.
-    output = r"""
-Fatal error: Cannot redeclare function Tests\needsApproval() (previously declared in Refund.php:5) in Refund.php on line 10
-"""
+    output = (
+        r"Fatal error: Cannot redeclare function Tests\needsApproval() "
+        "(previously declared in Refund.php:5) in Refund.php on line 10\n"
+    )
 
     assert runners.compile_error(runners.PHPUNIT, output)
 
