@@ -338,6 +338,8 @@ def test_unittest_failure_lines_exclude_loader_placeholders_and_summaries():
             failure,
             error,
             "ERROR: tests.broken (unittest.loader._FailedTest.tests.broken)",
+            # Python 3.10 and older name the placeholder without the test.
+            "ERROR: broken (unittest.loader._FailedTest)",
             "FAILED (failures=1, errors=2)",
         ]
     )

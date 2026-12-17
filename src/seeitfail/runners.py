@@ -55,7 +55,7 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     DART: lambda line: "[E]" in line,
     PYTEST: lambda line: line.startswith(("FAILED ", "ERROR ")),
     UNITTEST: lambda line: (
-        line.startswith(("FAIL: ", "ERROR: ")) and "(unittest.loader._FailedTest." not in line
+        line.startswith(("FAIL: ", "ERROR: ")) and "(unittest.loader._FailedTest" not in line
     ),
     GO: lambda line: line.lstrip().startswith("--- FAIL:"),
     NODE: lambda line: line.lstrip().startswith(("not ok ", "✖ ")),

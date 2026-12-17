@@ -141,7 +141,7 @@ seeitfail can run any command. For these, it also knows how a failing test is re
 CAUGHT names the test that caught the break:
 
 - pytest
-- Python unittest
+- python -m unittest
 - Jest and Vitest
 - node --test
 - go test

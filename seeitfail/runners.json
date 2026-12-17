@@ -214,54 +214,32 @@
       "file": "src/seeitfail/runners.py",
       "old": "    if found and _PYTHON.fullmatch(_program(found[0])) and found[1:3] == [\"-m\", \"unittest\"]:\n        return UNITTEST",
       "new": "    if False:\n        return UNITTEST",
-      "cmd": [
-        "python",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/test_runners.py"
-      ],
-      "expect": [
-        "FAILED tests/test_runners.py::test_unittest_module_command[python-unittest]"
-      ]
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_unittest_module_command[python-unittest]"]
     },
     {
       "name": "unittest loader placeholder is mistaken for a real test failure",
       "file": "src/seeitfail/runners.py",
-      "old": "    UNITTEST: lambda line: (\n        line.startswith((\"FAIL: \", \"ERROR: \")) and \"(unittest.loader._FailedTest.\" not in line\n    ),",
+      "old": "    UNITTEST: lambda line: (\n        line.startswith((\"FAIL: \", \"ERROR: \")) and \"(unittest.loader._FailedTest\" not in line\n    ),",
       "new": "    UNITTEST: lambda line: line.startswith((\"FAIL: \", \"ERROR: \")),",
-      "cmd": [
-        "python",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/test_runners.py"
-      ],
-      "expect": [
-        "FAILED tests/test_runners.py::test_unittest_failure_lines_exclude_loader_placeholders_and_summaries"
-      ]
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_unittest_failure_lines_exclude_loader_placeholders_and_summaries"]
+    },
+    {
+      "name": "an older Python's unittest loader placeholder is taken for a failing test",
+      "file": "src/seeitfail/runners.py",
+      "old": "\"(unittest.loader._FailedTest\" not in line",
+      "new": "\"(unittest.loader._FailedTest.\" not in line",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_unittest_failure_lines_exclude_loader_placeholders_and_summaries"]
     },
     {
       "name": "unittest module import errors are not recognised",
       "file": "src/seeitfail/runners.py",
       "old": "    UNITTEST: re.compile(r\"^ImportError: Failed to import test module:\", re.MULTILINE),",
       "new": "    UNITTEST: re.compile(r\"$^ \"),",
-      "cmd": [
-        "python",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/test_runners.py"
-      ],
-      "expect": [
-        "FAILED tests/test_runners.py::test_unittest_module_import_errors_are_not_test_failures"
-      ]
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_unittest_module_import_errors_are_not_test_failures"]
     }
   ]
 }
