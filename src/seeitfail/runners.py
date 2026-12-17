@@ -34,6 +34,7 @@ RSPEC = "rspec"
 MAVEN = "maven"
 DOTNET = "dotnet test"
 SWIFT = "swift test"
+PHPUNIT = "phpunit"
 
 # Where Gradle and Maven write their JUnit XML reports, below the folder they run in.
 GRADLE_REPORTS = "**/build/test-results/**/*.xml"
@@ -68,6 +69,9 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
         _SWIFT_XCTEST_FAILURE.match(line) is not None
         or _SWIFT_TESTING_FAILURE.match(line) is not None
     ),
+    PHPUNIT: lambda line: re.match(
+        r"^\s*\d+\)\s+[\w\\]+::\w+\s*$", line
+    ) is not None,
 }
 
 # What a runner prints when the code did not compile, so that no test ran.
@@ -85,6 +89,7 @@ _COMPILE_ERROR = {
     MAVEN: re.compile(r"COMPILATION ERROR"),
     DOTNET: re.compile(r"\berror CS\d+:"),
     SWIFT: re.compile(r"error: (?:emit-module command failed|compile command failed)"),
+    PHPUNIT: re.compile(r"(?m)^\s*(?:ParseError|Fatal error):"),
 }
 
 
@@ -178,6 +183,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return RSPEC
     if programs & {"mvn", "mvnw"}:
         return MAVEN
+    if "phpunit" in programs:
+        return PHPUNIT
     return ""
 
 

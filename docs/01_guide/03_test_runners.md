@@ -203,6 +203,21 @@ expect: Test Case 'RefundTests.testNeedsApproval' failed (0.001 seconds).
 - When the package cannot be compiled, SwiftPM reports
   `error: emit-module command failed with exit code 1`.
 
+## PHP (PHPUnit)
+
+```text
+cmd: vendor/bin/phpunit tests/RefundTest.php
+expect: Tests\RefundTest::testNeedsApproval
+```
+
+- PHPUnit prints `<number>) <class>::<method>` for each failing test
+  under `There was 1 failure:` or `There were N failures:`.
+- seeitfail recognises both `phpunit` and `vendor/bin/phpunit` commands.
+- A syntax error (`ParseError:`) or a fatal error (`Fatal error:`) is
+  reported as a compile error, not a failing test.
+- PHPUnit can also write JUnit XML reports with `--log-junit report.xml`.
+  Set `junit: report.xml` to read the failing tests from that report.
+
 ## Anything else
 
 Any other command works too, such as `npm test` or a script of

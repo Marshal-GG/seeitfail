@@ -38,6 +38,8 @@ from seeitfail import runners
         pytest.param(["dotnet.exe", "test"], runners.DOTNET, id="dotnet-exe"),
         pytest.param("swift test", runners.SWIFT, id="swift"),
         pytest.param(["swift", "test"], runners.SWIFT, id="swift-array"),
+        ("phpunit", runners.PHPUNIT),
+        ("vendor/bin/phpunit", runners.PHPUNIT),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -356,3 +358,104 @@ def test_unittest_module_import_errors_are_not_test_failures():
     assert not runners.compile_error(
         "unittest", "ERROR: test_fault (tests.refunds.RefundTest.test_fault)\nRuntimeError: oops"
     )
+
+
+def test_phpunit_names_the_failing_test():
+    # Output excerpt from PHPUnit 12.5.50.
+    output = r"""
+There was 1 failure:
+
+1) Tests\RefundTest::testNeedsApproval
+Failed asserting that false is true.
+
+FAILURES!
+Tests: 1, Assertions: 1, Failures: 1.
+"""
+
+    assert runners.failing_tests(runners.PHPUNIT, output) == [
+        r"1) Tests\RefundTest::testNeedsApproval",
+    ]
+    assert not runners.compile_error(runners.PHPUNIT, output)
+
+
+def test_phpunit_names_multiple_failing_tests():
+    # Output excerpt from PHPUnit 12.5.50.
+    output = r"""
+There were 2 failures:
+
+1) Tests\RefundTest::testNeedsApproval
+Failed asserting that false is true.
+
+2) Tests\RefundTest::testRefundAmount
+Failed asserting that 10 is identical to 20.
+
+FAILURES!
+Tests: 2, Assertions: 2, Failures: 2.
+"""
+
+    assert runners.failing_tests(runners.PHPUNIT, output) == [
+        r"1) Tests\RefundTest::testNeedsApproval",
+        r"2) Tests\RefundTest::testRefundAmount",
+    ]
+
+
+def test_phpunit_does_not_name_passing_tests():
+    # Output excerpt from PHPUnit 12.5.50.
+    output = """
+..                                                                  2 / 2 (100%)
+
+OK (2 tests, 2 assertions)
+"""
+
+    assert runners.failing_tests(runners.PHPUNIT, output) == []
+
+
+def test_phpunit_parse_error_is_not_a_test_failure():
+    # Output excerpt from PHPUnit 12.5.50.
+    output = r"""
+There was 1 error:
+
+1) Tests\RefundTest::testNeedsApproval
+ParseError: syntax error, unexpected token ";"
+
+ERRORS!
+Tests: 1, Assertions: 0, Errors: 1.
+"""
+
+    assert runners.compile_error(runners.PHPUNIT, output)
+
+
+def test_phpunit_fatal_error_is_not_a_test_failure():
+    # Output excerpt from PHPUnit 12.5.50, with local paths shortened.
+    output = r"""
+Fatal error: Cannot redeclare function Tests\needsApproval() (previously declared in Refund.php:5) in Refund.php on line 10
+"""
+
+    assert runners.compile_error(runners.PHPUNIT, output)
+
+
+def test_phpunit_runtime_error_is_not_a_compile_error():
+    # Output excerpt from PHPUnit 12.5.50.
+    output = r"""
+There was 1 error:
+
+1) Tests\RefundTest::testNeedsApproval
+Error: Class "Tests\MissingParent" not found
+
+ERRORS!
+Tests: 1, Assertions: 0, Errors: 1.
+"""
+
+    assert not runners.compile_error(runners.PHPUNIT, output)
+
+
+def test_phpunit_failure_lines_require_class_and_method():
+    output = r"""
+1) Some unrelated message
+2) Tests\RefundTest
+3) Tests\RefundTest::testNeedsApproval
+"""
+
+    assert runners.failing_tests(runners.PHPUNIT, output) == [
+        r"3) Tests\RefundTest::testNeedsApproval",
+    ]

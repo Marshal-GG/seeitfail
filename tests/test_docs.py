@@ -29,6 +29,7 @@ NAMES = {
     runners.MAVEN: "Maven",
     runners.DOTNET: "dotnet test",
     runners.SWIFT: "swift test",
+    runners.PHPUNIT: "PHPUnit",
 }
 
 

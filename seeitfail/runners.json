@@ -256,6 +256,54 @@
       "new": "    UNITTEST: re.compile(r\"$^ \"),",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_unittest_module_import_errors_are_not_test_failures"]
+    },
+    {
+      "name": "a phpunit command is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    if \"phpunit\" in programs:\n        return PHPUNIT",
+      "new": "    if False:\n        return PHPUNIT",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_the_runner_a_command_runs[phpunit-phpunit]"]
+    },
+    {
+      "name": "phpunit failure output is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    PHPUNIT: lambda line: re.match(\n        r\"^\\s*\\d+\\)\\s+[\\w\\\\]+::\\w+\\s*$\", line\n    ) is not None,",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_phpunit_names_the_failing_test"]
+    },
+    {
+      "name": "a numbered phpunit line is mistaken for a failing test",
+      "file": "src/seeitfail/runners.py",
+      "old": "r\"^\\s*\\d+\\)\\s+[\\w\\\\]+::\\w+\\s*$\"",
+      "new": "r\"^\\s*\\d+\\)\\s+.+$\"",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_phpunit_failure_lines_require_class_and_method"]
+    },
+    {
+      "name": "a phpunit parse error is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    PHPUNIT: re.compile(r\"(?m)^\\s*(?:ParseError|Fatal error):\"),",
+      "new": "    PHPUNIT: re.compile(r\"(?m)^\\s*Fatal error:\"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_phpunit_parse_error_is_not_a_test_failure"]
+    },
+    {
+      "name": "a phpunit fatal error is not recognised",
+      "file": "src/seeitfail/runners.py",
+      "old": "    PHPUNIT: re.compile(r\"(?m)^\\s*(?:ParseError|Fatal error):\"),",
+      "new": "    PHPUNIT: re.compile(r\"(?m)^\\s*ParseError:\"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_phpunit_fatal_error_is_not_a_test_failure"]
+    },
+    {
+      "name": "a phpunit runtime error is mistaken for a compile error",
+      "file": "src/seeitfail/runners.py",
+      "old": "    PHPUNIT: re.compile(r\"(?m)^\\s*(?:ParseError|Fatal error):\"),",
+      "new": "    PHPUNIT: re.compile(r\"(?m)^\\s*(?:ParseError|Fatal error|Error):\"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_phpunit_runtime_error_is_not_a_compile_error"]
     }
   ]
 }
