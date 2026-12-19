@@ -206,7 +206,7 @@ expect: Test Case 'RefundTests.testNeedsApproval' failed (0.001 seconds).
 - When the package cannot be compiled, SwiftPM reports
   `error: emit-module command failed with exit code 1`.
 
-## PHP (PHPUnit)
+## PHPUnit
 
 ```text
 cmd: vendor/bin/phpunit tests/RefundTest.php
