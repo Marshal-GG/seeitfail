@@ -91,6 +91,9 @@ expect: a refund needs approval
 - `--test-reporter=tap` fixes the format. Without it, Node picks a reporter
   for you, and the marker it prints can differ.
 
+With explicitly named test files, `seeitfail check` checks the expected titles without running Node.
+It skips dynamic titles and commands whose test files cannot be determined.
+
 ## Gradle, and JUnit XML reports
 
 ```text

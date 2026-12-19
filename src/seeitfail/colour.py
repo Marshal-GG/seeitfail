@@ -4,8 +4,8 @@ A verdict's word is coloured as test runners colour theirs: CAUGHT green,
 MISSED and UNRESTORED red, WRONG REASON, SKIP and STALE yellow.  So is the
 count at the end: green when everything was caught or up to date, red when
 anything was not.  Output sent to a file or another program stays plain,
-unless FORCE_COLOR asks for colour anyway; NO_COLOR, or TERM=dumb, always
-keeps it plain (no-color.org, force-color.org).
+unless FORCE_COLOR asks for colour anyway; NO_COLOR, TERM=dumb, or
+FORCE_COLOR=0, always keeps it plain (no-color.org, force-color.org).
 """
 
 from __future__ import annotations
@@ -74,6 +74,8 @@ def enabled(
 ) -> bool:
     """Whether [stream] should be written in colour."""
     if environ.get("NO_COLOR"):
+        return False
+    if environ.get("FORCE_COLOR", "").strip() == "0":
         return False
     if environ.get("FORCE_COLOR"):
         return True
