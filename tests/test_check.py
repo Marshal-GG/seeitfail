@@ -199,6 +199,100 @@ def test_check_finds_a_go_mutation_that_runs_no_test(tmp_path):
         assert cli.main(["check", str(path), "--root", str(root)]) == status, pattern
 
 
+def _junit_project(root: pathlib.Path) -> pathlib.Path:
+    java = root / "shop/src/test/java/payments/RefundTest.java"
+    java.parent.mkdir(parents=True)
+    java.write_text(
+        "package payments;\n"
+        "public class RefundTest {\n"
+        "    char quote = '\"';\n"
+        '    @Test\n    public void needsApproval() { String message = "approved"; }\n'
+        "    // @Test void removed() {}\n"
+        "    void helper() {}\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    kotlin = root / "shop/other/src/test/kotlin/MoreTests.kt"
+    kotlin.parent.mkdir(parents=True)
+    kotlin.write_text(
+        "class PaymentTest {\n    @Test fun removed() {}\n    @Test fun `needs approval`() {}\n}\n",
+        encoding="utf-8",
+    )
+    return java
+
+
+def test_check_finds_a_gradle_test_missing_from_its_class(tmp_path):
+    root = guarded(tmp_path)
+    _junit_project(root)
+    gradle = mutation(
+        cmd=("./gradlew", "test", "--tests", "RefundTest"),
+        cwd="shop",
+        expect=("RefundTest > needsApproval()", "RefundTest > removed", "RefundTest > helper"),
+    )
+    assert check.problems(gradle, root) == [
+        'no test is named "removed" in RefundTest',
+        'no test is named "helper" in RefundTest',
+    ]
+    spec = write_spec(root / "spec.json", gradle)
+    assert cli.main(["check", str(spec), "--root", str(root)]) == 1
+
+
+def test_maven_checks_the_selected_class_or_all_test_classes(tmp_path):
+    _junit_project(tmp_path)
+    expected = ("needsApproval", "removed", "wasDeleted()")
+    selected = mutation(cmd="cd shop && ./mvnw test -Dtest=RefundTest", expect=expected)
+    assert runners.junit_stale_names(selected, tmp_path) == [
+        'no test is named "removed" in RefundTest',
+        'no test is named "wasDeleted" in RefundTest',
+    ]
+    all_tests = mutation(cmd="mvn test", expect=expected)
+    assert runners.junit_stale_names(all_tests, tmp_path) == ['no test is named "wasDeleted"']
+
+
+def test_junit_reads_kotlin_names_and_skips_ambiguous_cases(tmp_path):
+    java = _junit_project(tmp_path)
+    for cmd, expected in (
+        ("gradle test", ("PaymentTest > needs approval()", "RefundTest > nested > test")),
+        ("mvn test -Dtest=PaymentTest", ("needs approval()", "expected: 3, actual: 2")),
+        ("mvn test", ("some assertion failed",)),
+        ("mvn test -Dtest=Refund*", ("unknown",)),
+        ("pytest", ("unknown",)),
+    ):
+        assert runners.junit_stale_names(mutation(cmd=cmd, expect=expected), tmp_path) == []
+    gone = mutation(cmd="gradle test", expect=("PaymentTest > paid in full()",))
+    assert runners.junit_stale_names(gone, tmp_path) == [
+        'no test is named "paid in full" in PaymentTest'
+    ]
+    unknown = mutation(cmd="mvn test -Dtest=RefundTest", expect=("unknown",))
+    for source in (
+        "class RefundTest extends BaseTest {}",
+        'class RefundTest { @DisplayName("unknown") @Test void a() {} }',
+        "class RefundTest { @ParameterizedTest void unknown(int i) {} }",
+    ):
+        java.write_text(source, encoding="utf-8")
+        assert runners.junit_stale_names(unknown, tmp_path) == []
+
+
+def test_junit_reads_kotlin_beside_java_and_skips_what_it_cannot_see(tmp_path):
+    # Android keeps Kotlin tests under src/test/java.  A class found in no Java or Kotlin test may
+    # be an instrumented, Groovy or Scala one, so it is skipped rather than reported.
+    _junit_project(tmp_path)
+    android = tmp_path / "shop/src/test/java/payments/AndroidTest.kt"
+    android.write_text("class AndroidTest {\n    @Test fun works() {}\n}\n", encoding="utf-8")
+    gradle = mutation(
+        cmd="gradle test",
+        cwd="shop",
+        expect=("AndroidTest > works", "AndroidTest > gone", "RefundSpec > anything"),
+    )
+    assert runners.junit_stale_names(gradle, tmp_path) == ['no test is named "gone" in AndroidTest']
+    bare = mutation(cmd="mvn test", expect=("wasDeleted()",))
+    assert runners.junit_stale_names(bare, tmp_path) == ['no test is named "wasDeleted"']
+    spock = tmp_path / "shop/src/test/groovy/RefundSpec.groovy"
+    spock.parent.mkdir(parents=True)
+    spock.write_text("class RefundSpec {}\n", encoding="utf-8")
+    assert runners.junit_stale_names(bare, tmp_path) == []
+
+
 def _cargo(*expect: str):
     return mutation(
         "cargo",

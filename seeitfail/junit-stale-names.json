@@ -1,0 +1,77 @@
+{
+  "about": "Expected Gradle or Maven tests that have been renamed or removed.",
+  "mutations": [
+    {
+      "name": "a removed JUnit test is not reported as stale",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.junit_stale_names(mutation, root)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_gradle_test_missing_from_its_class"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_gradle_test_missing_from_its_class"
+      ]
+    },
+    {
+      "name": "a JUnit class the check cannot find is reported",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if owner and owner not in declared:\n",
+      "new": "        if False:\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_junit_reads_kotlin_beside_java_and_skips_what_it_cannot_see"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_junit_reads_kotlin_beside_java_and_skips_what_it_cannot_see"
+      ]
+    },
+    {
+      "name": "Kotlin tests under src/test/java are not read",
+      "file": "src/seeitfail/runners.py",
+      "old": "        for pattern in (\"src/test/**/*.java\", \"src/test/**/*.kt\"):\n",
+      "new": "        for pattern in (\"src/test/java/**/*.java\", \"src/test/kotlin/**/*.kt\"):\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_junit_reads_kotlin_beside_java_and_skips_what_it_cannot_see"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_junit_reads_kotlin_beside_java_and_skips_what_it_cannot_see"
+      ]
+    },
+    {
+      "name": "Groovy or Scala tests do not stop the check of a name without its class",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if owner in uncertain or (not owner and (uncertain or others)):\n",
+      "new": "        if owner in uncertain or (not owner and uncertain):\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_junit_reads_kotlin_beside_java_and_skips_what_it_cannot_see"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_junit_reads_kotlin_beside_java_and_skips_what_it_cannot_see"
+      ]
+    }
+  ]
+}

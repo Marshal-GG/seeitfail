@@ -103,6 +103,12 @@ expect: RefundTest > needsApproval
 
 - Gradle prints a line for each failing test, `<class> > <test> FAILED`, and
   nothing for tests that pass, so the class and test name are enough.
+- `check` looks for an `@Test` method in the named class, in the Java and
+  Kotlin files under `src/test`, including in subprojects. It reads
+  `needsApproval` and `needsApproval()` alike, and recognises Kotlin names
+  in backquotes. It skips names it cannot tell from the source, such as
+  inherited tests and custom display names, and a class it finds in none of
+  those files, such as an instrumented or a Groovy test.
 - seeitfail reads the failing tests from the JUnit XML reports that Gradle
   writes below `build/test-results`. Only reports written during the run
   count.
@@ -176,6 +182,10 @@ cmd: ./mvnw test -Dtest=RefundTest
 expect: needsApproval
 ```
 
+- `check` looks for the `@Test` method as it does for Gradle. With
+  `-Dtest=RefundTest` it looks only in `RefundTest`; without a selector it
+  looks in all test classes, unless there are Groovy or Scala tests too. It
+  skips patterns and lists of classes.
 - seeitfail reads the failing tests from the JUnit XML reports that Surefire
   writes below `target/surefire-reports`, as it does for Gradle, so no `junit`
   pattern is needed. Only reports written during the run count.
