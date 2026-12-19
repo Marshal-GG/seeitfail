@@ -20,6 +20,38 @@
       ]
     },
     {
+      "name": "RSpec helpers hide stale examples",
+      "file": "src/seeitfail/runners.py",
+      "old": "if helper and _rspec_setup_expression(helper[1]):",
+      "new": "if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_rspec_setup_keeps_example_names_and_lines"]
+    },
+    {
+      "name": "an RSpec hook closes its enclosing group",
+      "file": "src/seeitfail/runners.py",
+      "old": "                in_hook = False\n                continue",
+      "new": "                in_hook = False",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_rspec_setup_keeps_example_names_and_lines"]
+    },
+    {
+      "name": "an ambiguous RSpec helper is trusted",
+      "file": "src/seeitfail/runners.py",
+      "old": "if helper and _rspec_setup_expression(helper[1]):",
+      "new": "if helper:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_rspec_skips_the_whole_file_when_setup_is_unclear"]
+    },
+    {
+      "name": "an ambiguous RSpec hook is trusted",
+      "file": "src/seeitfail/runners.py",
+      "old": "if not _rspec_setup_expression(line):",
+      "new": "if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_rspec_skips_the_whole_file_when_setup_is_unclear"]
+    },
+    {
       "name": "an RSpec example that moved to another line is not reported",
       "file": "src/seeitfail/runners.py",
       "old": "        elif int(line) not in locations:\n",

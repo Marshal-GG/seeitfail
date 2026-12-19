@@ -579,6 +579,67 @@ def test_check_finds_a_renamed_rspec_example(tmp_path):
     assert not problems(1, "case 1")
 
 
+def test_rspec_setup_keeps_example_names_and_lines(tmp_path):
+    root = guarded(tmp_path)
+    spec = root / "refund_spec.rb"
+    for setup in (
+        "let(:refund) { Refund.new }",
+        "let!(:refund) { create(:refund, status: 'pending') }",
+        "subject { described_class.new(refund) }",
+        "subject(:refund) { Refund.new }",
+        "before do\n  refund.save!\nend",
+        "after(:each) do\n  refund.destroy!\nend",
+        "around do |example|\n  example.run\nend",
+    ):
+        spec.write_text(
+            "RSpec.describe 'refund' do\n"
+            "  context 'pending' do\n"
+            f"    {setup}\n"
+            "    it 'needs approval' do\n"
+            "    end\n"
+            "  end\n"
+            "end\n",
+            encoding="utf-8",
+        )
+        line = 4 + setup.count("\n")
+        sample = mutation(
+            cmd=("rspec", spec.name),
+            expect=(
+                f"rspec ./{spec.name}:{line} # refund pending needs approval",
+                f"rspec ./{spec.name}:3 # refund pending needs approval",
+                f"rspec ./{spec.name}:3 # refund pending renamed",
+            ),
+        )
+        assert check.problems(sample, root) == [
+            f'"refund pending needs approval" now starts on line {line} of refund_spec.rb',
+            'no example is named "refund pending renamed" in refund_spec.rb',
+        ], setup
+
+
+def test_rspec_skips_the_whole_file_when_setup_is_unclear(tmp_path):
+    root = guarded(tmp_path)
+    spec = root / "refund_spec.rb"
+    sample = mutation(
+        cmd=("rspec", spec.name), expect=("rspec ./refund_spec.rb:2 # refund missing",)
+    )
+    for setup in (
+        "let(:refund) { build(:refund) }; it('missing') { pass }",
+        "subject { it 'missing' }",
+        "let(:refund) { build(:refund }",
+        "before do\n  save(refund\nend",
+        "before do\n  it 'missing' do\n  end\nend",
+        "after do\n  refund.destroy!",
+        "around do |example|\n  wrap do\n    example.run\n  end\nend",
+        'before do\n  log("#{name}")\nend',
+        "before do\n  message = <<~TEXT\nend\nTEXT\nend",
+        "let(:refund) { Refund.new }\ninclude_examples 'more refunds'",
+    ):
+        spec.write_text(
+            f"describe 'refund' do\n  it 'known' do\n  end\n  {setup}\nend\n", encoding="utf-8"
+        )
+        assert check.problems(sample, root) == [], setup
+
+
 def test_check_finds_a_node_test_name_that_is_gone(tmp_path, monkeypatch):
     root = guarded(tmp_path)
 

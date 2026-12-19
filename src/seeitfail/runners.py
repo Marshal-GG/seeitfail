@@ -914,6 +914,32 @@ def _shown(path: pathlib.Path, root: pathlib.Path) -> str:
         return str(path)
 
 
+_RSPEC_HELPER = re.compile(r"(?:let!?\(:\w+\)|subject(?:\(:\w+\))?)\s*\{([^{}]+)\}")
+_RSPEC_HOOK = re.compile(
+    r"(?:before|after|around)(?:\(:(?:each|all|example|context)\))?\s+do(?:\s+\|\w+\|)?"
+)
+
+
+def _rspec_setup_expression(text: str) -> bool:
+    """Only accept simple, self-contained lines that cannot change the block nesting."""
+    code = re.sub(r"""(?:'[^'\\]*'|"[^"\\#]*")""", "value", text.strip())
+    if not re.fullmatch(r"[\w.:!?@, =()]+", code) or code.endswith((".", ",", "=")):
+        return False
+    if re.search(r"\b(?:do|end|if|unless|while|until|for|begin|case|class|module|def)\b", code):
+        return False
+    if re.search(r"\b(?:it|example|specify|describe|context)\b(?!\.)", code):
+        return False
+    depth = 0
+    for char in code:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
+
+
 def _rspec_examples(path: pathlib.Path) -> dict[str, list[int]] | None:
     """Index simple quoted blocks. An uncertain nesting invalidates the whole file."""
     try:
@@ -921,16 +947,31 @@ def _rspec_examples(path: pathlib.Path) -> dict[str, list[int]] | None:
     except (OSError, UnicodeError):
         return None
     stack: list[str | None] = []
+    in_hook = False
     examples: dict[str, list[int]] = {}
     for number, raw in enumerate(lines, 1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         if re.fullmatch(r"end(?:\s*#.*)?", line):
+            if in_hook:
+                in_hook = False
+                continue
             if not stack:
                 return None
             stack.pop()
             continue
+        if in_hook:
+            if not _rspec_setup_expression(line):
+                return None
+            continue
+        if stack and None not in stack:
+            helper = _RSPEC_HELPER.fullmatch(line)
+            if helper and _rspec_setup_expression(helper[1]):
+                continue
+            if _RSPEC_HOOK.fullmatch(line):
+                in_hook = True
+                continue
         block = re.fullmatch(
             r"""(?:RSpec\.)?(describe|context|it|specify|example)\s+(["'])(.+?)\2\s+do""",
             line,
