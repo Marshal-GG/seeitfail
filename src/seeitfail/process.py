@@ -16,7 +16,9 @@ from dataclasses import dataclass
 
 # What sh and cmd.exe print, and the exit codes they use, when the command
 # itself was not found.  Such a run exits non-zero exactly like a failing
-# test, so it has to be told apart from one.
+# test, so it has to be told apart from one.  The text is read on the first
+# line only, which is where a shell says it: a runner that prints it further
+# down ran, and the run's own failure is the verdict.
 _NOT_FOUND_TEXT = ("is not recognized as an internal or external command", "command not found")
 _NOT_FOUND_CODES = (127, 9009)
 
@@ -108,8 +110,8 @@ def run(cmd: str | Sequence[str], cwd: pathlib.Path, *, timeout: float | None = 
         raise
     output = _COLOUR.sub("", stdout + stderr)
     seconds = time.monotonic() - started
-    if proc.returncode in _NOT_FOUND_CODES or any(text in output for text in _NOT_FOUND_TEXT):
-        first = next((line.strip() for line in output.splitlines() if line.strip()), "")
+    first = next((line.strip() for line in output.splitlines() if line.strip()), "")
+    if proc.returncode in _NOT_FOUND_CODES or any(text in first for text in _NOT_FOUND_TEXT):
         return Outcome(None, output, seconds, f"the command did not start: {first[:100]}")
     return Outcome(proc.returncode, output, seconds)
 

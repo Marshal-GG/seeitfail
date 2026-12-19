@@ -58,6 +58,23 @@ def test_a_list_command_that_cannot_be_found_is_skipped_not_raised(tmp_path):
     assert (root / "guard.txt").read_text() == GUARD
 
 
+def test_a_run_that_mentions_a_missing_command_is_judged_on_its_own_failure(tmp_path):
+    # The test failed, and its message happens to hold the text a shell prints: it ran.
+    root = guarded(tmp_path)
+    verdict = run.run_one(
+        mutation(
+            cmd=python(
+                "print('running the check')\n"
+                "print('sh: 1: pytest: command not found')\n"
+                "raise SystemExit(1)"
+            )
+        ),
+        root,
+    )
+    assert verdict.kind == run.CAUGHT, verdict
+    assert (root / "guard.txt").read_text() == GUARD
+
+
 def test_crlf_files_are_matched_and_put_back_byte_for_byte(tmp_path):
     root = guarded(tmp_path, guard="limit = 3\r\nother = 1\r\n")
     verdict = run.run_one(

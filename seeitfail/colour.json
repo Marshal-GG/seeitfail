@@ -270,6 +270,14 @@
       "expect": [
         "FAILED tests/test_cli.py::test_check_colours_a_stale_mutation_when_asked"
       ]
+    },
+    {
+      "name": "FORCE_COLOR=0 colours the output",
+      "file": "src/seeitfail/colour.py",
+      "old": "    if environ.get(\"FORCE_COLOR\", \"\").strip() == \"0\":\n        return False\n",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_colour.py"],
+      "expect": ["FAILED tests/test_colour.py::test_force_color_zero_keeps_a_terminal_plain"]
     }
   ]
 }

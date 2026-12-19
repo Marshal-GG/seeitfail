@@ -476,6 +476,33 @@ def js_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     return problems
 
 
+def node_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Expected Node test titles no longer declared by explicitly named files."""
+    if kind(mutation.cmd) != NODE or not any(
+        text.strip() in FAILURE_MARKERS for text in mutation.expect
+    ):
+        return []
+    expected = [
+        text.strip()
+        for text in mutation.expect
+        if text.strip() and text.strip() not in FAILURE_MARKERS and "\n" not in text
+    ]
+    if not expected:
+        return []
+    _, targets = _js_targets(mutation, root, NODE)
+    if not targets:
+        return []
+    groups = [_js_test_names(path, node=True) for path in targets]
+    if any(group is None for group in groups):
+        return []
+    # TAP reports suites and their children on separate lines. Expectations
+    # are substrings of the output, not necessarily complete names.
+    titles = {title for group in groups for parts in group or () for title in parts}
+    return [
+        f'no test is named "{title}"' for title in expected if not any(title in t for t in titles)
+    ]
+
+
 _JS_FILE = re.compile(r"\.(?:[cm]?[jt]s|[jt]sx)$", re.I)
 _JS_SWITCHES = frozenset(
     {
@@ -490,6 +517,16 @@ _JS_SWITCHES = frozenset(
     }
 )
 _JS_OPTIONS = frozenset({"--reporter", "--reporters", "--testNamePattern", "-t", "--config", "-c"})
+_NODE_OPTIONS = frozenset(
+    {
+        "--test-reporter",
+        "--test-reporter-destination",
+        "--test-name-pattern",
+        "--test-skip-pattern",
+        "--test-concurrency",
+        "--test-timeout",
+    }
+)
 
 
 def _js_targets(
@@ -505,16 +542,23 @@ def _js_targets(
         found = found[1:]
         if found[:1] in (["--no-install"], ["--"]):
             found = found[1:]
-    if not found or _program(found[0]) != runner:
-        return cwd, []
-    args = iter(found[1:])
+    if runner == NODE:
+        if not found or _program(found[0]) != "node" or found[1:2] != ["--test"]:
+            return cwd, []
+        args = iter(found[2:])
+    else:
+        if not found or _program(found[0]) != runner:
+            return cwd, []
+        args = iter(found[1:])
     files = []
     for word in args:
-        if word in _JS_SWITCHES or word == "--" or (word == "run" and runner == VITEST):
+        if word == "--" or (
+            runner != NODE and (word in _JS_SWITCHES or (word == "run" and runner == VITEST))
+        ):
             continue
-        option, equals, _ = word.partition("=")
-        if option in _JS_OPTIONS:
-            if not equals and not next(args, ""):
+        option, equals, value = word.partition("=")
+        if option in (_NODE_OPTIONS if runner == NODE else _JS_OPTIONS):
+            if not (value if equals else next(args, "")):
                 return cwd, []
             continue
         if word.startswith("-") or not _JS_FILE.search(word) or any(c in word for c in "*?[]$"):
@@ -546,12 +590,12 @@ _JS_MODIFIERS = frozenset({"only", "skip", "todo", "concurrent", "sequential", "
 _JS_TEST_MODULES = frozenset({JEST, VITEST, "@jest/globals"})
 
 
-def _js_test_names(path: pathlib.Path) -> frozenset[tuple[str, ...]] | None:
+def _js_test_names(path: pathlib.Path, *, node: bool = False) -> frozenset[tuple[str, ...]] | None:
     """None if a runtime or unsupported name could have generated the expected title."""
     try:
         stat = path.stat()
         if path.is_file():
-            return _read_js_test_names(path, stat.st_mtime_ns, stat.st_size)
+            return _read_js_test_names(path, stat.st_mtime_ns, stat.st_size, node)
     except (OSError, UnicodeError):
         pass
     return None
@@ -559,7 +603,7 @@ def _js_test_names(path: pathlib.Path) -> frozenset[tuple[str, ...]] | None:
 
 @functools.cache
 def _read_js_test_names(
-    path: pathlib.Path, _mtime: int, _size: int
+    path: pathlib.Path, _mtime: int, _size: int, node: bool
 ) -> frozenset[tuple[str, ...]] | None:
     source = path.read_text(encoding="utf-8-sig")
     tokens = [word for word in _JS_TOKEN.findall(source) if not word.startswith(("/*", "//"))]
@@ -572,17 +616,38 @@ def _read_js_test_names(
     names = set()
     suites: list[tuple[int, str]] = []
     depth = 0
+    node_module = ("'node:test'", '"node:test"')
+    modules = _JS_TEST_MODULES | {"node:test"} if node else _JS_TEST_MODULES
     for i, word in enumerate(tokens):
+        if node:
+            if word == "test" and tokens[max(0, i - 1) : i] == ["."]:
+                # Context subtests may have runtime titles.
+                return None
+            if word in node_module and tokens[max(0, i - 1) : i] == ["from"]:
+                last_import = next((j for j in range(i - 2, -1, -1) if tokens[j] == "import"), i)
+                if tokens[last_import + 1 : last_import + 2] not in (["{"], ["*"], ["test"]):
+                    return None
+            if (
+                word == "test"
+                and tokens[i + 1 : i + 4] == ["=", "require", "("]
+                and any(part in node_module for part in tokens[i + 4 : i + 5])
+            ):
+                continue
         if (
             word == "*"
             and tokens[i + 1 : i + 2] == ["as"]
             and tokens[i + 3 : i + 4] == ["from"]
-            and any(name.strip("'\"") in _JS_TEST_MODULES for name in tokens[i + 4 : i + 5])
+            and any(name.strip("'\"") in modules for name in tokens[i + 4 : i + 5])
         ) or (
             word in ("require", "import")
             and tokens[i + 1 : i + 2] == ["("]
-            and any(name.strip("'\"") in _JS_TEST_MODULES for name in tokens[i + 2 : i + 3])
+            and any(name.strip("'\"") in modules for name in tokens[i + 2 : i + 3])
             and tokens[max(0, i - 2) : i] != ["}", "="]
+            and not (
+                node
+                and tokens[max(0, i - 2) : i] == ["test", "="]
+                and any(part in node_module for part in tokens[i + 2 : i + 3])
+            )
         ):
             # Namespaced or aliased tests could carry a title we can't see.
             return None
@@ -618,6 +683,8 @@ def _read_js_test_names(
             if word.endswith("describe"):
                 if tokens[j + 3 : j + 4] not in (["("], ["function"], ["async"]):
                     return None
+                if node:
+                    names.add((*[name for _, name in suites], title))
                 suites.append((depth + 1, title))
             else:
                 names.add((*[name for _, name in suites], title))

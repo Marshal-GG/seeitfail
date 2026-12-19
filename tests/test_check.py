@@ -479,3 +479,62 @@ def test_check_finds_a_renamed_rspec_example(tmp_path):
     assert "line 3" in problems(4, "refund pending needs approval")[0]
     spec.write_text('example "case #{id}" do\nend\n', encoding="utf-8")
     assert not problems(1, "case 1")
+
+
+def test_check_finds_a_node_test_name_that_is_gone(tmp_path, monkeypatch):
+    root = guarded(tmp_path)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("check must not execute Node")
+
+    monkeypatch.setattr("subprocess.Popen", must_not_run)
+    (root / "refund tests.mjs").write_text(
+        """import { describe, it } from 'node:test';
+        describe('refund', () => {
+            it('requires approval', () => {});
+        });
+        // it('old title', () => {});
+        """,
+        encoding="utf-8",
+    )
+    (root / "other.test.cjs").write_text(
+        "const test = require('node:test'); test('another title', () => {});",
+        encoding="utf-8",
+    )
+    cmd = ("node", "--test", "--test-reporter=tap", "refund tests.mjs", "other.test.cjs")
+    found = mutation(cmd=cmd, expect=("not ok", "refund", "requires approval", "another title"))
+    assert check.problems(found, root) == []
+    stale = mutation(cmd=cmd, expect=("not ok", "old title"))
+    assert check.problems(stale, root) == ['no test is named "old title"']
+    assert check.problems(mutation(cmd=cmd, expect=("✖",)), root) == []
+
+
+def test_node_name_check_skips_ambiguous_calls_and_paths(tmp_path):
+    root = guarded(tmp_path)
+    source = root / "t.test.js"
+    explicit = ("node.exe", "--test", "--test-reporter", "tap", "t.test.js")
+    for declaration in (
+        "test(title, () => {});",
+        "test('known', async (t) => { await t.test(title, () => {}); });",
+        "import { test as register } from 'node:test'; register(title, () => {});",
+        "import register from 'node:test'; register(title, () => {});",
+        "import * as nodeTests from 'node:test'; nodeTests.test(title, () => {});",
+        "const { test: register } = require('node:test'); register(title, () => {});",
+        "const register = require('node:test'); register(title, () => {});",
+    ):
+        source.write_text(declaration, encoding="utf-8")
+        spec = mutation(cmd=explicit, expect=("not ok", "generated"))
+        assert check.problems(spec, root) == [], declaration
+    source.write_text("test('known', () => {});", encoding="utf-8")
+    for cmd in (
+        ("node", "--test"),
+        ("node", "--test", "missing.test.js", "t.test.js"),
+        ("node", "--test", "*.test.js"),
+        ("npm", "run", "test", "--", "t.test.js"),
+        ("node", "--test", "--unknown", "t.test.js"),
+        ("node", "--test", "--test-reporter", "t.test.js"),
+    ):
+        assert check.problems(mutation(cmd=cmd, expect=("not ok", "old title")), root) == [], cmd
+    assert check.problems(mutation(cmd=explicit, expect=("not ok", "old title")), root) == [
+        'no test is named "old title"'
+    ]

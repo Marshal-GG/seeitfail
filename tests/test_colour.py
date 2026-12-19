@@ -54,6 +54,10 @@ def test_force_color_colours_output_that_is_not_a_terminal():
     assert colour.enabled(io.StringIO(), {"FORCE_COLOR": "1"}, windows=False)
 
 
+def test_force_color_zero_keeps_a_terminal_plain():
+    assert not colour.enabled(Terminal(), {"FORCE_COLOR": "0"}, windows=False)
+
+
 def test_no_color_wins_over_force_color():
     assert not colour.enabled(Terminal(), {"NO_COLOR": "1", "FORCE_COLOR": "1"}, windows=False)
 

@@ -52,7 +52,7 @@
     {
       "name": "a command that did not start counts as a failing test",
       "file": "src/seeitfail/process.py",
-      "old": "    if proc.returncode in _NOT_FOUND_CODES or any(text in output for text in _NOT_FOUND_TEXT):",
+      "old": "    if proc.returncode in _NOT_FOUND_CODES or any(text in first for text in _NOT_FOUND_TEXT):",
       "new": "    if False:",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
       "expect": ["FAILED tests/test_run.py::test_a_command_that_never_started_is_skipped_not_caught"]
@@ -80,6 +80,14 @@
       "new": "    output = stdout + stderr\n",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
       "expect": ["FAILED tests/test_run.py::test_a_coloured_failure_line_is_matched_as_plain_text"]
+    },
+    {
+      "name": "a runner that mentions a missing command counts as not having started",
+      "file": "src/seeitfail/process.py",
+      "old": "    if proc.returncode in _NOT_FOUND_CODES or any(text in first for text in _NOT_FOUND_TEXT):",
+      "new": "    if proc.returncode in _NOT_FOUND_CODES or any(text in output for text in _NOT_FOUND_TEXT):",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_run_that_mentions_a_missing_command_is_judged_on_its_own_failure"]
     }
   ]
 }
