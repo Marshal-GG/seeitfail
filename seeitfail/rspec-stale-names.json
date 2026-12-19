@@ -18,6 +18,24 @@
       "expect": [
         "FAILED tests/test_check.py::test_check_finds_a_renamed_rspec_example"
       ]
+    },
+    {
+      "name": "an RSpec example that moved to another line is not reported",
+      "file": "src/seeitfail/runners.py",
+      "old": "        elif int(line) not in locations:\n",
+      "new": "        elif False:\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_renamed_rspec_example"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_renamed_rspec_example"
+      ]
     }
   ]
 }

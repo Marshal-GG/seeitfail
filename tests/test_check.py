@@ -475,8 +475,12 @@ def test_check_finds_a_renamed_rspec_example(tmp_path):
 
     assert not problems(3, "refund pending needs approval")
     assert not problems(7, "refund outside")
-    assert problems(3, "refund pending renamed")
-    assert "line 3" in problems(4, "refund pending needs approval")[0]
+    assert problems(3, "refund pending renamed") == [
+        'no example is named "refund pending renamed" in refund_spec.rb'
+    ]
+    assert problems(4, "refund pending needs approval") == [
+        '"refund pending needs approval" now starts on line 3 of refund_spec.rb'
+    ]
     spec.write_text('example "case #{id}" do\nend\n', encoding="utf-8")
     assert not problems(1, "case 1")
 

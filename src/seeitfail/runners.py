@@ -867,7 +867,7 @@ def rspec_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
             continue
         locations = examples.get(description, [])
         if not locations:
-            problems.append(f"{text!r} names no example in {filename}")
+            problems.append(f'no example is named "{description}" in {filename}')
         elif int(line) not in locations:
-            problems.append(f"{text!r} now starts on line {locations[0]}")
+            problems.append(f'"{description}" now starts on line {locations[0]} of {filename}')
     return problems
