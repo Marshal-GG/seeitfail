@@ -399,6 +399,33 @@ Tests: 2, Assertions: 2, Failures: 2.
     ]
 
 
+@pytest.mark.parametrize(
+    ("numbered", "named"),
+    [
+        pytest.param(
+            r"1) Tests\RefundTest::testAmount with data set #0",
+            r'2) Tests\RefundTest::testAmount with data set "large amount"',
+            id="phpunit-10.5.0",
+        ),
+        pytest.param(
+            r"1) Tests\RefundTest::testAmount with data set #0 (1, 2)",
+            r'2) Tests\RefundTest::testAmount with data set "large amount" (100, 200)',
+            id="phpunit-11.5.0",
+        ),
+        pytest.param(
+            r"1) Tests\RefundTest::testAmount#0 with data (1, 2)",
+            r"2) Tests\RefundTest::testAmount@large amount with data (100, 200)",
+            id="phpunit-12.5.50",
+        ),
+    ],
+)
+def test_phpunit_names_failing_data_sets(numbered, named):
+    # Failure headings from the same data provider run on three PHPUnit versions.
+    output = f"There were 2 failures:\n\n{numbered}\n\n{named}\n"
+
+    assert runners.failing_tests(runners.PHPUNIT, output) == [numbered, named]
+
+
 def test_phpunit_does_not_name_passing_tests():
     # Output excerpt from PHPUnit 12.5.50.
     output = """
@@ -455,6 +482,8 @@ def test_phpunit_failure_lines_require_class_and_method():
 1) Some unrelated message
 2) Tests\RefundTest
 3) Tests\RefundTest::testNeedsApproval
+4) Tests\RefundTest::testAmount with data set missing quotes
+5) Tests\RefundTest::testAmount returned false
 """
 
     assert runners.failing_tests(runners.PHPUNIT, output) == [

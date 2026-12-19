@@ -49,6 +49,10 @@ FAILURE_MARKERS = ("not ok", "✖")
 
 _SWIFT_XCTEST_FAILURE = re.compile(r"^\s*Test Case '.+' failed \([^)]+\)\.$")
 _SWIFT_TESTING_FAILURE = re.compile(r"^\s*✘ Test .+ failed after .+\.$")
+_PHPUNIT_FAILURE = re.compile(
+    r"^\s*\d+\)\s+[\w\\]+::\w+"
+    r'(?: with data set (?:#\d+|".*")(?: \(.*\))?|(?:#\d+|@.+) with data \(.*\))?\s*$'
+)
 
 # A line that reports a failing test, for each runner.
 _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
@@ -69,7 +73,7 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
         _SWIFT_XCTEST_FAILURE.match(line) is not None
         or _SWIFT_TESTING_FAILURE.match(line) is not None
     ),
-    PHPUNIT: lambda line: re.match(r"^\s*\d+\)\s+[\w\\]+::\w+\s*$", line) is not None,
+    PHPUNIT: lambda line: _PHPUNIT_FAILURE.match(line) is not None,
 }
 
 # What a runner prints when the code did not compile, so that no test ran.

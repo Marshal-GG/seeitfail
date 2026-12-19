@@ -268,16 +268,24 @@
     {
       "name": "phpunit failure output is not recognised",
       "file": "src/seeitfail/runners.py",
-      "old": "    PHPUNIT: lambda line: re.match(r\"^\\s*\\d+\\)\\s+[\\w\\\\]+::\\w+\\s*$\", line) is not None,",
+      "old": "    PHPUNIT: lambda line: _PHPUNIT_FAILURE.match(line) is not None,",
       "new": "",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_phpunit_names_the_failing_test"]
     },
     {
+      "name": "phpunit failures from a data provider are ignored",
+      "file": "src/seeitfail/runners.py",
+      "old": "    PHPUNIT: lambda line: _PHPUNIT_FAILURE.match(line) is not None,",
+      "new": "    PHPUNIT: lambda line: re.match(r\"^\\s*\\d+\\)\\s+[\\w\\\\]+::\\w+\\s*$\", line) is not None,",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_phpunit_names_failing_data_sets"]
+    },
+    {
       "name": "a numbered phpunit line is mistaken for a failing test",
       "file": "src/seeitfail/runners.py",
-      "old": "r\"^\\s*\\d+\\)\\s+[\\w\\\\]+::\\w+\\s*$\"",
-      "new": "r\"^\\s*\\d+\\)\\s+.+$\"",
+      "old": "[\\w\\\\]+::\\w+",
+      "new": ".+",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_phpunit_failure_lines_require_class_and_method"]
     },

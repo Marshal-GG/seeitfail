@@ -225,6 +225,8 @@ expect: Tests\RefundTest::testNeedsApproval
 
 - PHPUnit prints `<number>) <class>::<method>` for each failing test
   under `There was 1 failure:` or `There were N failures:`.
+- For a data provider, the failure line includes the data set number or name,
+  such as `with data set #0` or `@large amount with data (100, 200)`.
 - seeitfail recognises both `phpunit` and `vendor/bin/phpunit` commands.
 - A syntax error (`ParseError:`) or a fatal error (`Fatal error:`) is
   reported as a compile error, not a failing test.
