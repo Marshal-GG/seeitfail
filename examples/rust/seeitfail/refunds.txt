@@ -1,0 +1,21 @@
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: src/lib.rs
+cmd: cargo test tests::refund_needs_approval -- --exact
+expect: test tests::refund_needs_approval ... FAILED
+--- old
+if !approved {
+--- new
+if approved {
+--- end
+
+=== a refund cannot exceed the payment
+file: src/lib.rs
+cmd: cargo test tests::refund_capped_at_payment -- --exact
+expect: test tests::refund_capped_at_payment ... FAILED
+--- old
+if amount > paid {
+--- new
+if amount < paid {
+--- end

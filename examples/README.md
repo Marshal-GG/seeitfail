@@ -8,6 +8,7 @@ whose mutations the test catches. Together they show what to write in
 |---|---|---|
 | [python](python/) | pytest | `pip install pytest` |
 | [go](go/) | go test | nothing |
+| [rust](rust/) | cargo test | nothing |
 | [node](node/) | node --test | nothing |
 | [dart](dart/) | dart test | `dart pub get`, in that folder |
 

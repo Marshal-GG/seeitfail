@@ -96,7 +96,7 @@ jobs:
         working-directory: examples/dart
       - name: Run every example
         run: |
-          for example in python go node dart; do
+          for example in python go rust node dart; do
             echo "::group::$example"
             seeitfail check --root "examples/$example"
             seeitfail run --root "examples/$example"

@@ -11,3 +11,5 @@ htmlcov/
 node_modules/
 .dart_tool/
 examples/dart/pubspec.lock
+examples/rust/Cargo.lock
+examples/rust/target/
