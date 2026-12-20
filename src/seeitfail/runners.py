@@ -537,6 +537,118 @@ def pytest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     return problems
 
 
+_UNITTEST_EXPECT = re.compile(r"^(?:FAIL|ERROR): ([A-Za-z_]\w*)(?=\s|\(|$)")
+_UNITTEST_CLASS = re.compile(r"^[ \t]*class[ \t]+(\w+)[ \t]*(?:\(([^)]*)\))?[ \t]*:", re.M)
+
+
+def unittest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Each ``FAIL: <method>`` a unittest mutation expects that its modules no longer define.
+
+    Only a command that names its test modules is checked.  Discovery, a
+    module that cannot be found as a file under the spec's folder, and a
+    test class that may inherit the method from a base other than
+    ``unittest.TestCase`` are all skipped: a name missing from the files
+    read then proves nothing, and the check never reports a test that
+    exists.
+    """
+    if kind(mutation.cmd) != UNITTEST:
+        return []
+    expected: list[str] = []
+    for text in mutation.expect:
+        match = _UNITTEST_EXPECT.match(text)
+        if match and match[1] not in expected:
+            expected.append(match[1])
+    if not expected:
+        return []
+    args = words(mutation.cmd)[3:]
+    targets: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg == "discover":
+            return []
+        if arg in ("-k", "--durations"):
+            index += 2
+            continue
+        if not arg.startswith("-"):
+            targets.append(arg)
+        index += 1
+    if not targets:
+        return []
+    cwd = root / mutation.cwd
+    resolved: list[tuple[pathlib.Path, str | None]] = []
+    for target in targets:
+        item = _unittest_target(cwd, target)
+        if item is None:
+            return []
+        resolved.append(item)
+    problems = []
+    for name in expected:
+        if any(_pytest_definition(path, name)[0] for path, _ in resolved):
+            continue
+        if any(not _unittest_checkable(path, class_name) for path, class_name in resolved):
+            continue
+        problems.append(f'no test is named "{name}"')
+    return problems
+
+
+def _unittest_target(cwd: pathlib.Path, target: str) -> tuple[pathlib.Path, str | None] | None:
+    """The file a unittest target names, and its test class when it names one.
+
+    A target is a module (``tests.test_refunds``), a class or method in one
+    (``tests.test_refunds.RefundTest``), or a path
+    (``tests/test_refunds.py``).  None when no file under [cwd] answers to
+    it, or when it names a package, whose tests may be re-exported from
+    modules this check does not read.
+    """
+    if target.endswith(".py") or "/" in target or "\\" in target:
+        path = cwd / target.replace("\\", "/")
+        return (path, None) if path.is_file() else None
+    parts = target.split(".")
+    if not all(part.isidentifier() for part in parts):
+        return None
+    for end in range(len(parts), 0, -1):
+        path = cwd.joinpath(*parts[:end]).with_suffix(".py")
+        if path.is_file():
+            rest = parts[end:]
+            if len(rest) > 2:
+                return None
+            return path, rest[0] if rest else None
+        if cwd.joinpath(*parts[:end], "__init__.py").is_file():
+            return None
+    return None
+
+
+def _unittest_checkable(path: pathlib.Path, class_name: str | None) -> bool:
+    """Whether a method missing from [path] is really gone, not inherited.
+
+    A class whose only base is ``unittest.TestCase`` (or ``TestCase``
+    imported from unittest) inherits no test method, and neither does a
+    class with no base.  Any other base may provide the method, so the
+    file, or the named class in it, is not checked.  A named class the
+    file does not define cannot be resolved either.
+    """
+    stat = path.stat()
+    source = _pytest_source(path, stat.st_mtime_ns, stat.st_size)
+    imported = any(
+        re.search(r"\bTestCase\b", group)
+        for group in re.findall(r"^from unittest import\s+(\([^)]*\)|[^\n]*)", source, re.M)
+    )
+
+    def only_test_case(bases: str) -> bool:
+        return all(
+            base.strip() == "unittest.TestCase" or (base.strip() == "TestCase" and imported)
+            for base in bases.split(",")
+            if base.strip()
+        )
+
+    classes = _UNITTEST_CLASS.findall(source)
+    if class_name is not None:
+        named = [bases for name, bases in classes if name == class_name]
+        return bool(named) and all(only_test_case(bases) for bases in named)
+    return all(only_test_case(bases) for _, bases in classes)
+
+
 def js_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     """The Jest or Vitest failure names that explicit test files no longer declare."""
     runner = kind(mutation.cmd)
