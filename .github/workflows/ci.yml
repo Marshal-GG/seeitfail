@@ -94,9 +94,14 @@ jobs:
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
       - run: dart pub get
         working-directory: examples/dart
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: examples/rspec
       - name: Run every example
         run: |
-          for example in python go rust node dart; do
+          for example in python go rust node dart rspec; do
             echo "::group::$example"
             seeitfail check --root "examples/$example"
             seeitfail run --root "examples/$example"

@@ -11,6 +11,7 @@ whose mutations the test catches. Together they show what to write in
 | [rust](rust/) | cargo test | nothing |
 | [node](node/) | node --test | nothing |
 | [dart](dart/) | dart test | `dart pub get`, in that folder |
+| [rspec](rspec/) | RSpec | `bundle install`, in that folder |
 
 From the top of this repository:
 

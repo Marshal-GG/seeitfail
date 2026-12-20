@@ -1,0 +1,21 @@
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: refund.rb
+cmd: bundle exec rspec spec/refund_spec.rb
+expect: rspec ./spec/refund_spec.rb:4 # refund needs approval
+--- old
+unless approved
+--- new
+unless true
+--- end
+
+=== a refund cannot exceed the payment
+file: refund.rb
+cmd: bundle exec rspec spec/refund_spec.rb
+expect: rspec ./spec/refund_spec.rb:8 # refund cannot exceed the payment
+--- old
+if amount > paid
+--- new
+if amount > paid * 2
+--- end
