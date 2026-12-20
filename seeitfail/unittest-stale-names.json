@@ -1,0 +1,23 @@
+{
+  "about": "A unittest expectation naming a method that is gone is stale.",
+  "mutations": [
+    {
+      "name": "a renamed unittest method is not reported",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.unittest_stale_names(mutation, root)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_unittest_method_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_unittest_method_that_is_gone"
+      ]
+    }
+  ]
+}
