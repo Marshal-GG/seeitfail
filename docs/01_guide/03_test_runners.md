@@ -38,6 +38,10 @@ expect: FAIL: test_needs_approval
   is not a test name.
 - When unittest cannot import a test module, seeitfail treats it as a compile
   error rather than crediting the loader's placeholder as a test failure.
+- `check` reads the test modules the command names, so an expected method
+  that has been renamed or deleted is reported before anything runs.
+  Discovery, a module it cannot find as a file, and a test class that may
+  inherit the method from a base other than `unittest.TestCase` are skipped.
 
 ## flutter test and dart test
 
