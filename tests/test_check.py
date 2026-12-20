@@ -394,6 +394,115 @@ def test_a_pytest_test_path_may_start_at_the_command_folder(tmp_path):
     assert runners.pytest_stale_names(found, tmp_path) == []
 
 
+def _unittest(*expect: str, target: str = "tests.test_refunds", cwd: str = ""):
+    cmd = ("python", "-m", "unittest", *target.split()) if target else ("python", "-m", "unittest")
+    return mutation(cmd=cmd, expect=expect, cwd=cwd)
+
+
+def _unittest_project(root: pathlib.Path, source: str | None = None) -> None:
+    tests = root / "tests"
+    tests.mkdir(parents=True, exist_ok=True)
+    (tests / "test_refunds.py").write_text(
+        source
+        or (
+            "import unittest\n\n\n"
+            "class RefundTest(unittest.TestCase):\n"
+            "    def test_needs_approval(self):\n"
+            "        pass\n"
+        ),
+        encoding="utf-8",
+    )
+
+
+def test_a_unittest_mutation_naming_a_method_that_is_gone_is_stale(tmp_path):
+    _unittest_project(tmp_path)
+    for current in (
+        "FAIL: test_needs_approval",
+        "ERROR: test_needs_approval (tests.test_refunds.RefundTest.test_needs_approval)",
+        "FAILED (failures=1)",
+        "ERROR: tests.broken (unittest.loader._FailedTest.tests.broken)",
+    ):
+        assert runners.unittest_stale_names(_unittest(current), tmp_path) == [], current
+    assert runners.unittest_stale_names(_unittest("FAIL: test_was_renamed"), tmp_path) == [
+        'no test is named "test_was_renamed"'
+    ]
+    assert runners.unittest_stale_names(_unittest("ERROR: test_was_deleted"), tmp_path) == [
+        'no test is named "test_was_deleted"'
+    ]
+    # A class, a method, a path and a second module all name the same file.
+    for target in (
+        "tests.test_refunds.RefundTest",
+        "tests.test_refunds.RefundTest.test_needs_approval",
+        "tests/test_refunds.py",
+        "-v tests.test_refunds",
+        "-k approval tests.test_refunds",
+    ):
+        stale = _unittest("FAIL: test_was_renamed", target=target)
+        assert runners.unittest_stale_names(stale, tmp_path) == [
+            'no test is named "test_was_renamed"'
+        ], target
+    assert runners.unittest_stale_names(mutation(cmd="pytest -q"), tmp_path) == []
+
+
+def test_a_unittest_check_skips_what_it_cannot_resolve(tmp_path):
+    _unittest_project(tmp_path)
+    gone = "FAIL: test_was_renamed"
+    # Discovery and a command naming no module run tests this check cannot list.
+    for target in ("discover", "discover -s tests", ""):
+        assert runners.unittest_stale_names(_unittest(gone, target=target), tmp_path) == []
+    # A module that is not a file under the spec's folder may hold the method,
+    # and a package may re-export its tests from modules not read here.
+    (tmp_path / "tests" / "__init__.py").write_text("", encoding="utf-8")
+    for target in ("tests.test_moved", "tests.test_refunds tests.test_moved", "tests"):
+        assert runners.unittest_stale_names(_unittest(gone, target=target), tmp_path) == []
+    # The module is looked for under the folder the command runs in.
+    backend = tmp_path / "backend"
+    _unittest_project(backend)
+    assert runners.unittest_stale_names(_unittest(gone, cwd="backend"), tmp_path) == [
+        'no test is named "test_was_renamed"'
+    ]
+
+
+def test_a_unittest_method_may_be_inherited_is_not_called_missing(tmp_path):
+    gone = "FAIL: test_from_the_base"
+    _unittest_project(
+        tmp_path,
+        "import unittest\n\n\nclass RefundTest(RefundBase, unittest.TestCase):\n    pass\n",
+    )
+    assert runners.unittest_stale_names(_unittest(gone), tmp_path) == []
+    target = "tests.test_refunds.RefundTest"
+    assert runners.unittest_stale_names(_unittest(gone, target=target), tmp_path) == []
+    # TestCase imported from unittest inherits no test method either.
+    _unittest_project(
+        tmp_path,
+        "from unittest import TestCase\n\n\nclass RefundTest(TestCase):\n    pass\n",
+    )
+    assert runners.unittest_stale_names(_unittest(gone), tmp_path) == [
+        'no test is named "test_from_the_base"'
+    ]
+
+
+def test_check_finds_a_unittest_method_that_is_gone(tmp_path):
+    root = guarded(tmp_path)
+    _unittest_project(root)
+    spec = write_spec(
+        root / "spec.json",
+        mutation(
+            cmd=("python", "-m", "unittest", "tests.test_refunds"),
+            expect=("FAIL: test_was_renamed",),
+        ),
+    )
+    assert cli.main(["check", str(spec), "--root", str(root)]) == 1
+    fresh = write_spec(
+        root / "spec.json",
+        mutation(
+            cmd=("python", "-m", "unittest", "tests.test_refunds"),
+            expect=("FAIL: test_needs_approval",),
+        ),
+    )
+    assert cli.main(["check", str(fresh), "--root", str(root)]) == 0
+
+
 def test_check_finds_a_jest_mutation_with_a_renamed_test(tmp_path, monkeypatch):
     root = guarded(tmp_path)
 
