@@ -841,3 +841,39 @@ def test_timed_expects_only_reports_duration_shapes():
     assert all(text in problem for text, problem in zip(timed, found, strict=True))
     assert runners.timed_expects(mutation(expect=stable)) == []
     assert runners.timed_expects(mutation(expect=())) == []
+
+def test_check_finds_a_swift_test_name_that_is_gone(tmp_path):
+    root = guarded(tmp_path)
+    tests = root / "Tests" / "RefundTests"
+    tests.mkdir(parents=True)
+    (tests / "RefundTests.swift").write_text(
+        "import XCTest\n"
+        "final class RefundTests: XCTestCase {\n"
+        "    func testNeedsApproval() {}\n"
+        "}\n"
+        "class BaseTests: XCTestCase {\n"
+        "    func testShared() {}\n"
+        "}\n"
+        "class ChildTests: BaseTests {}\n",
+        encoding="utf-8",
+    )
+    (tests / "RefundTests+Extra.swift").write_text(
+        "extension RefundTests {\n"
+        "    func testFromExtension() {}\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+    def problems(*expects):
+        return check.problems(mutation(cmd="swift test", expect=expects), root)
+
+    assert problems("Test Case 'RefundTests.testNeedsApproval' failed") == []
+    assert problems("Test Case 'RefundTests.testFromExtension' failed") == []
+    assert problems("Test Case 'RefundTests.testRemoved' failed") == [
+        'no test is named "RefundTests.testRemoved"'
+    ]
+    assert problems("Test Case 'MissingTests.testAnything' failed") == [
+        'no test is named "MissingTests.testAnything"'
+    ]
+    assert problems("Test Case 'ChildTests.testShared' failed") == []
+    assert problems('✘ Test "needs approval" failed') == []

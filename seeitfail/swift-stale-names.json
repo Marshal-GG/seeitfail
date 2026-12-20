@@ -1,0 +1,23 @@
+{
+  "about": "Swift XCTest specs whose expected failures have been renamed or removed.",
+  "mutations": [
+    {
+      "name": "a removed swift test name is not reported as stale",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.swift_stale_names(mutation, root)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_swift_test_name_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_swift_test_name_that_is_gone"
+      ]
+    }
+  ]
+}

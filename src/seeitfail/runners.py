@@ -1146,3 +1146,109 @@ def rspec_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
         elif int(line) not in locations:
             problems.append(f'"{description}" now starts on line {locations[0]} of {filename}')
     return problems
+
+_SWIFT_XCTEST_EXPECT = re.compile(
+    r"^Test Case '(?:(?P<module>\w+)\.)?(?P<cls>\w+)\.(?P<method>\w+)' failed$"
+)
+_SWIFT_NON_CODE = re.compile(
+    r'''//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"''', re.S
+)
+_SWIFT_TYPE_HEADER = re.compile(
+    r"\b(?P<kind>class|extension)\s+(?P<name>\w+)(?:\s*<[^>]*>)?(?P<bases>\s*:[^{]*)?\s*\{"
+)
+_SWIFT_FUNC = re.compile(r"\bfunc\s+(?P<name>\w+)\s*\(")
+
+
+def swift_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Each failed XCTest case a swift test mutation expects that no Swift test declares."""
+    if kind(mutation.cmd) != SWIFT or not mutation.expect:
+        return []
+    expected = [
+        (match["cls"], match["method"])
+        for text in mutation.expect
+        if (match := _SWIFT_XCTEST_EXPECT.fullmatch(text.strip()))
+    ]
+    if not expected:
+        return []
+
+    found = words(mutation.cmd)
+    declared_classes: set[str] = set()
+    methods: dict[str, set[str]] = {}
+    uncertain: set[str] = set()
+    saw_swift = False
+    try:
+        cwd = _cwd(mutation, root, found).resolve()
+        if not cwd.is_relative_to(root.resolve()):
+            return []
+        tests_dir = cwd / "Tests"
+        if not tests_dir.is_dir():
+            return []
+        for path in tests_dir.rglob("*.swift"):
+            if not path.resolve().is_relative_to(cwd):
+                return []
+            saw_swift = True
+            stat = path.stat()
+            file_classes, file_methods, file_uncertain = _swift_names(
+                path, stat.st_mtime_ns, stat.st_size
+            )
+            declared_classes.update(file_classes)
+            uncertain.update(file_uncertain)
+            for cls, names in file_methods:
+                methods.setdefault(cls, set()).update(names)
+    except (OSError, UnicodeError, RuntimeError):
+        return []
+    if not saw_swift:
+        return []
+
+    problems = []
+    for cls, method in expected:
+        if cls in uncertain:
+            continue
+        if cls not in declared_classes or method not in methods.get(cls, ()):
+            problems.append(f'no test is named "{cls}.{method}"')
+    return problems
+
+
+@functools.cache
+def _swift_names(
+    path: pathlib.Path, _mtime: int, _size: int
+) -> tuple[frozenset[str], tuple[tuple[str, frozenset[str]], ...], frozenset[str]]:
+    """Return declared classes, per-class/extension methods, and classes with non-XCTestCase bases."""
+    source = _SWIFT_NON_CODE.sub(" ", path.read_text(encoding="utf-8"))
+    classes: set[str] = set()
+    methods: dict[str, set[str]] = {}
+    uncertain: set[str] = set()
+
+    pos = 0
+    while (match := _SWIFT_TYPE_HEADER.search(source, pos)) is not None:
+        decl_kind = match["kind"]
+        name = match["name"]
+        bases_raw = (match["bases"] or "").lstrip(":").strip()
+        if decl_kind == "class":
+            classes.add(name)
+            if bases_raw:
+                first_base = bases_raw.split(",", 1)[0].strip().rsplit(".", 1)[-1]
+                if first_base and first_base != "XCTestCase":
+                    uncertain.add(name)
+
+        body_start = match.end()
+        depth = 1
+        i = body_start
+        while i < len(source) and depth > 0:
+            ch = source[i]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+            i += 1
+        body = source[body_start : i - 1 if depth == 0 else i]
+        found_funcs = _SWIFT_FUNC.findall(body)
+        if found_funcs:
+            methods.setdefault(name, set()).update(found_funcs)
+        pos = i
+
+    return (
+        frozenset(classes),
+        tuple((cls, frozenset(names)) for cls, names in sorted(methods.items())),
+        frozenset(uncertain),
+    )
