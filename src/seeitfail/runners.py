@@ -1147,20 +1147,26 @@ def rspec_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
             problems.append(f'"{description}" now starts on line {locations[0]} of {filename}')
     return problems
 
+
 _SWIFT_XCTEST_EXPECT = re.compile(
     r"^Test Case '(?:(?P<module>\w+)\.)?(?P<cls>\w+)\.(?P<method>\w+)' failed$"
 )
-_SWIFT_NON_CODE = re.compile(
-    r'''//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"''', re.S
-)
+_SWIFT_NON_CODE = re.compile(r'''//[^\n]*|/\*.*?\*/|""".*?"""|"(?:\\.|[^"\\])*"''', re.S)
 _SWIFT_TYPE_HEADER = re.compile(
-    r"\b(?P<kind>class|extension)\s+(?P<name>\w+)(?:\s*<[^>]*>)?(?P<bases>\s*:[^{]*)?\s*\{"
+    r"\b(?P<kind>class|extension)\s+(?P<name>\w+)(?:\s*<[^>]*>)?"
+    r"(?P<bases>\s*:[^{]*)?(?:\s+where\b[^{]*)?\s*\{"
 )
 _SWIFT_FUNC = re.compile(r"\bfunc\s+(?P<name>\w+)\s*\(")
 
 
 def swift_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
-    """Each failed XCTest case a swift test mutation expects that no Swift test declares."""
+    """Each failed XCTest case a swift test mutation expects that no Swift test declares.
+
+    The Swift files in the package's ``Tests`` folder are read, in the package
+    that ``--package-path`` names when it is given.  A class whose superclass
+    is not ``XCTestCase`` is skipped, since it may inherit the test, and so is
+    an expect from Swift Testing: the check never reports a test that exists.
+    """
     if kind(mutation.cmd) != SWIFT or not mutation.expect:
         return []
     expected = [
@@ -1177,7 +1183,7 @@ def swift_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     uncertain: set[str] = set()
     saw_swift = False
     try:
-        cwd = _cwd(mutation, root, found).resolve()
+        cwd = (_cwd(mutation, root, found) / _swift_package(found)).resolve()
         if not cwd.is_relative_to(root.resolve()):
             return []
         tests_dir = cwd / "Tests"
@@ -1209,11 +1215,25 @@ def swift_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     return problems
 
 
+def _swift_package(found: list[str]) -> str:
+    """The folder ``--package-path`` names, or the command's own folder."""
+    for index, word in enumerate(found):
+        if word == "--package-path" and index + 1 < len(found):
+            return found[index + 1]
+        if word.startswith("--package-path="):
+            return word.partition("=")[2]
+    return "."
+
+
 @functools.cache
 def _swift_names(
     path: pathlib.Path, _mtime: int, _size: int
 ) -> tuple[frozenset[str], tuple[tuple[str, frozenset[str]], ...], frozenset[str]]:
-    """Return declared classes, per-class/extension methods, and classes with non-XCTestCase bases."""
+    """The classes one Swift file declares, the functions in each class or extension, and
+    the classes whose superclass is not ``XCTestCase``.
+
+    Each version of a file is read once, because many mutations share a few test files.
+    """
     source = _SWIFT_NON_CODE.sub(" ", path.read_text(encoding="utf-8"))
     classes: set[str] = set()
     methods: dict[str, set[str]] = {}

@@ -18,6 +18,42 @@
       "expect": [
         "FAILED tests/test_check.py::test_check_finds_a_swift_test_name_that_is_gone"
       ]
+    },
+    {
+      "name": "an extension with a where clause is not read",
+      "file": "src/seeitfail/runners.py",
+      "old": "    r\"(?P<bases>\\s*:[^{]*)?(?:\\s+where\\b[^{]*)?\\s*\\{\"\n",
+      "new": "    r\"(?P<bases>\\s*:[^{]*)?\\s*\\{\"\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_swift_test_name_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_swift_test_name_that_is_gone"
+      ]
+    },
+    {
+      "name": "the tests of the package --package-path names are not the ones read",
+      "file": "src/seeitfail/runners.py",
+      "old": "            return found[index + 1]\n",
+      "new": "            return \".\"\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_swift_names_follow_the_package_path"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_swift_names_follow_the_package_path"
+      ]
     }
   ]
 }

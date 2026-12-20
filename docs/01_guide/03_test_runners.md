@@ -228,6 +228,11 @@ expect: Test Case 'RefundTests.testNeedsApproval' failed
 - Swift Testing reports a failing test with `✘ Test <name> failed after <duration>.`
 - When the package cannot be compiled, SwiftPM reports
   `error: emit-module command failed with exit code 1`.
+- `seeitfail check` reads the Swift files in the package's `Tests` folder (in
+  the package `--package-path` names, when it is given) and reports an
+  expected `Test Case '<class>.<method>' failed` that no class or extension
+  of that class declares. It checks nothing for a class whose superclass is
+  not `XCTestCase`, which may inherit the method, or for Swift Testing.
 
 ## PHPUnit
 
