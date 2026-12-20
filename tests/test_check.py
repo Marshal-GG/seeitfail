@@ -843,6 +843,105 @@ def test_timed_expects_only_reports_duration_shapes():
     assert runners.timed_expects(mutation(expect=())) == []
 
 
+_PHPUNIT_TEST_FILE = """<?php
+namespace Tests;
+
+use PHPUnit\\Framework\\Attributes\\DataProvider;
+use PHPUnit\\Framework\\Attributes\\Test;
+use PHPUnit\\Framework\\TestCase;
+
+final class RefundTest extends TestCase
+{
+    public function testNeedsApproval(): void {}
+
+    #[Test]
+    #[DataProvider('amounts')]
+    public function allowsSmallAmounts(int $amount): void {}
+
+    /**
+     * @test
+     */
+    public function rejectsNegative(): void {}
+
+    public static function amounts(): array { return [[1]]; }
+
+    private function helper(): void {}
+}
+"""
+
+
+def _phpunit(cmd: str, *expect: str, cwd: str = ""):
+    return mutation(cmd=cmd, expect=expect, cwd=cwd)
+
+
+def test_check_finds_a_phpunit_test_that_is_gone(tmp_path, monkeypatch):
+    root = guarded(tmp_path)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("check must not execute PHPUnit")
+
+    monkeypatch.setattr("subprocess.Popen", must_not_run)
+    (root / "tests").mkdir()
+    (root / "tests" / "RefundTest.php").write_text(_PHPUNIT_TEST_FILE, encoding="utf-8")
+    for cmd in (
+        "vendor/bin/phpunit tests/RefundTest.php",
+        "phpunit --bootstrap vendor/autoload.php -c phpunit.xml tests/RefundTest.php",
+    ):
+        for current in (
+            "Tests\\RefundTest::testNeedsApproval",
+            "1) Tests\\RefundTest::allowsSmallAmounts with data set #0",
+            'Tests\\RefundTest::allowsSmallAmounts with data set "small"',
+            "Tests\\RefundTest::rejectsNegative",
+            "Tests\\RefundTest::TESTNEEDSAPPROVAL",
+            "Failed asserting that 4 is identical to 3.",
+        ):
+            assert check.problems(_phpunit(cmd, current), root) == [], (cmd, current)
+        assert check.problems(_phpunit(cmd, "Tests\\RefundTest::testGone"), root) == [
+            'no test is named "testGone"'
+        ], cmd
+    cmd = "vendor/bin/phpunit tests/RefundTest.php"
+    assert check.problems(_phpunit(cmd, "Tests\\RefundTest::helper"), root) == [
+        'no test is named "helper"'
+    ]
+
+
+def test_phpunit_names_follow_the_command_folder(tmp_path):
+    (tmp_path / "api" / "tests").mkdir(parents=True)
+    (tmp_path / "api" / "tests" / "RefundTest.php").write_text(_PHPUNIT_TEST_FILE, encoding="utf-8")
+    cmd = "vendor/bin/phpunit tests/RefundTest.php"
+    current = _phpunit(cmd, "Tests\\RefundTest::testNeedsApproval", cwd="api")
+    assert runners.phpunit_stale_names(current, tmp_path) == []
+    gone = _phpunit(cmd, "Tests\\RefundTest::testGone", cwd="api")
+    assert runners.phpunit_stale_names(gone, tmp_path) == ['no test is named "testGone"']
+
+
+def test_phpunit_name_check_skips_what_it_cannot_resolve(tmp_path):
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "RefundTest.php").write_text(_PHPUNIT_TEST_FILE, encoding="utf-8")
+    (tests / "InheritedTest.php").write_text(
+        "<?php\nfinal class InheritedTest extends BaseRefundTest\n{\n}\n", encoding="utf-8"
+    )
+    (tests / "TraitTest.php").write_text(
+        "<?php\nuse PHPUnit\\Framework\\TestCase;\n\n"
+        "final class TraitTest extends TestCase\n{\n    use RefundChecks;\n}\n",
+        encoding="utf-8",
+    )
+    gone = "Tests\\RefundTest::testGone"
+    for cmd in (
+        "vendor/bin/phpunit",
+        "vendor/bin/phpunit tests",
+        "vendor/bin/phpunit --filter testGone tests/RefundTest.php",
+        "vendor/bin/phpunit --filter=testGone tests/RefundTest.php",
+        "vendor/bin/phpunit tests/MovedTest.php",
+        "vendor/bin/phpunit tests/InheritedTest.php",
+        "vendor/bin/phpunit tests/RefundTest.php tests/InheritedTest.php",
+        "vendor/bin/phpunit tests/TraitTest.php",
+        "python -m pytest tests/RefundTest.php",
+    ):
+        assert runners.phpunit_stale_names(_phpunit(cmd, gone), tmp_path) == [], cmd
+
+
 def test_check_finds_a_swift_test_name_that_is_gone(tmp_path):
     root = guarded(tmp_path)
     tests = root / "Tests" / "RefundTests"

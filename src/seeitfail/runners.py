@@ -665,6 +665,103 @@ def _unittest_checkable(path: pathlib.Path, class_name: str | None) -> bool:
     return all(only_test_case(bases) for _, bases in classes)
 
 
+def phpunit_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Each ``<class>::<method>`` a PHPUnit mutation expects that its test files no longer declare.
+
+    Only a command that names its test files is checked.  A folder, no file
+    at all, a ``--filter``, a file that cannot be found, and a test class
+    that extends another test class or uses a trait, either of which may
+    supply the method, are all skipped: a name missing from the files read
+    then proves nothing, and the check never reports a test that exists.
+    PHP method names ignore case, so names are compared without it.
+    """
+    if kind(mutation.cmd) != PHPUNIT:
+        return []
+    expected: list[str] = []
+    for text in mutation.expect:
+        match = _PHPUNIT_EXPECT.match(text)
+        if match and match["method"] not in expected:
+            expected.append(match["method"])
+    if not expected:
+        return []
+    found = words(mutation.cmd)
+    args = found[_index(found, "phpunit") + 1 :]
+    files: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg == "--filter" or arg.startswith("--filter="):
+            return []
+        if arg in _PHPUNIT_VALUE_OPTIONS:
+            index += 2
+            continue
+        if not arg.startswith("-"):
+            if not arg.endswith(".php"):
+                return []
+            files.append(arg)
+        index += 1
+    if not files:
+        return []
+    cwd = _cwd(mutation, root, found)
+    sources = []
+    for name in files:
+        path = cwd / name
+        if not path.is_file():
+            return []
+        stat = path.stat()
+        source = _pytest_source(path, stat.st_mtime_ns, stat.st_size)
+        if any(
+            base.lstrip("\\") not in _PHPUNIT_TEST_CASE for base in _PHP_EXTENDS.findall(source)
+        ):
+            return []
+        body = _PHP_CLASS_BODY.search(source)
+        if body and _PHP_TRAIT_USE.search(source, body.end()):
+            return []
+        sources.append(source)
+    declared = {
+        name.casefold()
+        for source in sources
+        for pattern in (_PHP_TEST_METHOD, _PHP_MARKED_TEST)
+        for name in pattern.findall(source)
+    }
+    return [f'no test is named "{name}"' for name in expected if name.casefold() not in declared]
+
+
+_PHPUNIT_EXPECT = re.compile(r"\s*(?:\d+\)\s+)?[\w\\]+::(?P<method>\w+)")
+_PHPUNIT_VALUE_OPTIONS = frozenset(
+    {
+        "-c",
+        "--configuration",
+        "--bootstrap",
+        "--testsuite",
+        "--exclude-testsuite",
+        "--group",
+        "--exclude-group",
+        "--covers",
+        "--uses",
+        "--log-junit",
+        "--log-teamcity",
+        "--cache-directory",
+        "--coverage-clover",
+        "--coverage-html",
+        "--coverage-php",
+        "--coverage-text",
+        "--coverage-xml",
+        "--order-by",
+        "--random-order-seed",
+    }
+)
+_PHPUNIT_TEST_CASE = frozenset({"TestCase", "PHPUnit\\Framework\\TestCase"})
+_PHP_EXTENDS = re.compile(r"\bclass\s+\w+\s+extends\s+([\w\\]+)")
+# A ``use`` inside a class body brings in a trait; the imports above the class are not read.
+_PHP_CLASS_BODY = re.compile(r"\bclass\s+\w+[^{]*\{")
+_PHP_TRAIT_USE = re.compile(r"^\s*use\s+\\?\w", re.M)
+_PHP_TEST_METHOD = re.compile(r"\bfunction\s+(test\w*)\s*\(", re.I)
+_PHP_MARKED_TEST = re.compile(
+    r"(?:#\[[^\]]*\bTest\b[^\]]*\]|@test\b)[^{;]*?\bfunction\s+(\w+)\s*\(", re.S
+)
+
+
 def js_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     """The Jest or Vitest failure names that explicit test files no longer declare."""
     runner = kind(mutation.cmd)

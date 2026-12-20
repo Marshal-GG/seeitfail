@@ -6,6 +6,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 - `seeitfail check` finds a swift test spec whose expected XCTest case is
   gone, from the Swift files in the package's `Tests` folder.
+- `seeitfail check` finds a PHPUnit spec whose expected test is gone, from
+  the test files the command names.
 
 ## 2026.12.5 (2026-12-20)
 
