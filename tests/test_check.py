@@ -697,3 +697,38 @@ def test_node_name_check_skips_ambiguous_calls_and_paths(tmp_path):
     assert check.problems(mutation(cmd=explicit, expect=("not ok", "old title")), root) == [
         'no test is named "old title"'
     ]
+
+
+def test_check_reports_expect_durations_without_running(tmp_path):
+    root = guarded(tmp_path)
+    ran = python("import pathlib; pathlib.Path('ran.txt').write_text('ran')")
+    for text in (
+        "--- FAIL: TestRefundNeedsApproval (0.00s)",
+        "Failed NeedsApproval [137 ms]",
+        "Failed NeedsApproval [< 1 ms]",
+        "Test Case '-[RefundTests needsApproval]' failed (0.001 seconds).",
+        'Test "needs approval" failed after 0.001 seconds.',
+    ):
+        timed = mutation("timed", "limit = 3", "limit = 4", cmd=ran, expect=(text,))
+        found = check.problems(timed, root)
+        assert len(found) == 1, text
+        assert text in found[0]
+        assert "leave the duration out" in found[0]
+    assert not (root / "ran.txt").exists()
+
+
+def test_timed_expects_only_reports_duration_shapes():
+    stable = (
+        "expected 3, got 4",
+        "--- FAIL: TestRefundNeedsApproval",
+        "Failed NeedsApproval",
+        "expected [137]",
+        "version (1.2)",
+        "retry after 3 attempts",
+    )
+    timed = ("case (12s)", "case [1.25 ms]", "case after 2 seconds.")
+    found = runners.timed_expects(mutation(expect=stable + timed))
+    assert len(found) == len(timed)
+    assert all(text in problem for text, problem in zip(timed, found, strict=True))
+    assert runners.timed_expects(mutation(expect=stable)) == []
+    assert runners.timed_expects(mutation(expect=())) == []

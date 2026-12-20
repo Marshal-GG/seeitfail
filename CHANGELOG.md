@@ -4,6 +4,9 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- `seeitfail check` warns when an `expect` includes a test duration from Go,
+  dotnet, XCTest or Swift Testing, which would match only equally fast runs.
+
 ## 2026.12.4 (2026-12-19)
 
 - Four more test runners: dotnet test, swift test (XCTest and Swift

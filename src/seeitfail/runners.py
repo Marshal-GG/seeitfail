@@ -258,6 +258,22 @@ def missing_expectations(expect: Sequence[str], output: str) -> list[str]:
 # which has drifted from the code is found in seconds.
 
 
+_TIMED_EXPECT = re.compile(
+    r"\(\d+(?:\.\d+)?s\)|\[(?:<\s*)?\d+(?:\.\d+)? ms\]"
+    r"|\(\d+(?:\.\d+)? seconds\)\.|after \d+(?:\.\d+)? seconds\."
+)
+
+
+def timed_expects(mutation: Mutation) -> list[str]:
+    """Expect texts that pin a runner's elapsed time instead of just its failure."""
+    return [
+        f'"expect" text {text!r} contains a test duration; leave the duration out '
+        "so it matches runs of different lengths"
+        for text in mutation.expect
+        if _TIMED_EXPECT.search(text)
+    ]
+
+
 def weak_expects(mutation: Mutation) -> list[str]:
     """Why a flutter or dart test mutation cannot tell its test failing from its test running.
 

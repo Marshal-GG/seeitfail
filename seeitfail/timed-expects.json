@@ -1,0 +1,23 @@
+{
+  "about": "Duration-sensitive expects must be reported before running a mutation.",
+  "mutations": [
+    {
+      "name": "expect durations are not reported",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.timed_expects(mutation)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_reports_expect_durations_without_running"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_reports_expect_durations_without_running"
+      ]
+    }
+  ]
+}
