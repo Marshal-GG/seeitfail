@@ -4,6 +4,11 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- A skill for coding agents, in `skills/seeitfail`: it teaches an agent to
+  prove each test it writes can fail, by writing a spec, running it and
+  reporting the verdict. The repository is also a Claude Code plugin, and
+  `npx skills add Marshal-GG/seeitfail` installs the skill for other agents.
+
 ## 2026.12.6 (2026-12-21)
 
 - `seeitfail check` finds a dotnet test spec whose expected test is gone, from

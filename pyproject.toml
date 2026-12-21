@@ -69,4 +69,4 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["seeitfail"]
-known-local-folder = ["support"]
+known-local-folder = ["support", "test_docs"]

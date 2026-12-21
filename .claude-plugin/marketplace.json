@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "seeitfail",
+  "description": "seeitfail's skill for coding agents.",
+  "owner": {
+    "name": "MarshalX"
+  },
+  "plugins": [
+    {
+      "name": "seeitfail",
+      "source": "./",
+      "description": "Prove each test fails when the code it guards is broken: write a seeitfail spec, run it, and read the verdict.",
+      "category": "development",
+      "homepage": "https://github.com/Marshal-GG/seeitfail"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "seeitfail",
+  "description": "Prove each test fails when the code it guards is broken: write a seeitfail spec, run it, and read the verdict.",
+  "author": {
+    "name": "MarshalX"
+  },
+  "homepage": "https://github.com/Marshal-GG/seeitfail",
+  "repository": "https://github.com/Marshal-GG/seeitfail",
+  "license": "Apache-2.0",
+  "keywords": [
+    "testing",
+    "mutation testing",
+    "test quality",
+    "tests"
+  ]
+}

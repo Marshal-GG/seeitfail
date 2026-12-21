@@ -39,6 +39,17 @@ in the wiki itself is replaced at the next publish. `tests/test_wiki.py`
 builds it on every run, so a broken link, or a doc the index leaves out,
 fails CI before it reaches the wiki.
 
+## The skill for coding agents
+
+`skills/seeitfail/SKILL.md` teaches coding agents to use seeitfail, and
+`.claude-plugin/` makes the repository a Claude Code plugin and its own
+marketplace. `tests/test_skill.py` holds the skill to the code: every command
+and option it shows exists, its example spec parses, its runner lines match the
+[test runners](../01_guide/03_test_runners.md) guide, and it explains every
+verdict. Agents read the skill from `main`, while `uvx seeitfail` runs the
+latest release, so describe a new option in the skill only once it is
+released. `claude plugin validate .` checks the manifests.
+
 ## Rules for the code
 
 - **No dependencies.** seeitfail uses only the Python standard library, so it

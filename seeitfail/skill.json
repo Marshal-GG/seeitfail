@@ -1,0 +1,167 @@
+{
+  "about": "The skill for coding agents keeps up with seeitfail: its commands, its spec format, its runners, its verdicts, and the plugin around it.",
+  "mutations": [
+    {
+      "name": "the skill named apart from its folder",
+      "file": "skills/seeitfail/SKILL.md",
+      "old": "name: seeitfail\n",
+      "new": "name: see-it-fail\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_skill_is_named_after_its_folder"
+      ]
+    },
+    {
+      "name": "a description too long for the open standard",
+      "file": "skills/seeitfail/SKILL.md",
+      "old": "and keeping specs up to date.\n",
+      "new": "and keeping specs up to date. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding.\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_description_fits_every_agent"
+      ]
+    },
+    {
+      "name": "a flag the command line does not have",
+      "file": "skills/seeitfail/SKILL.md",
+      "old": "--only \"needs approval\"",
+      "new": "--just \"needs approval\"",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_every_command_in_the_skill_exists"
+      ]
+    },
+    {
+      "name": "an example spec that does not parse",
+      "file": "skills/seeitfail/SKILL.md",
+      "old": "--- end\n```",
+      "new": "--- stop\n```",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_example_spec_parses"
+      ]
+    },
+    {
+      "name": "a runner's line drifted from the guide",
+      "file": "skills/seeitfail/SKILL.md",
+      "old": "`--- FAIL: TestRefundNeedsApproval`",
+      "new": "`--- FAILED: TestRefundNeedsApproval`",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_runner_lines_match_the_guide"
+      ]
+    },
+    {
+      "name": "a runner left out of the skill",
+      "file": "skills/seeitfail/SKILL.md",
+      "old": "| PHPUnit |",
+      "new": "| PHP |",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_skill_has_a_line_for_every_runner"
+      ]
+    },
+    {
+      "name": "a verdict left out of the skill",
+      "file": "skills/seeitfail/SKILL.md",
+      "old": "| UNRESTORED |",
+      "new": "| RESTORED |",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_skill_explains_every_verdict"
+      ]
+    },
+    {
+      "name": "the plugin named apart from the skill",
+      "file": ".claude-plugin/plugin.json",
+      "old": "\"name\": \"seeitfail\"",
+      "new": "\"name\": \"seeitfail-skill\"",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_plugin_is_named_for_the_skill"
+      ]
+    },
+    {
+      "name": "the marketplace pointing away from the plugin",
+      "file": ".claude-plugin/marketplace.json",
+      "old": "\"source\": \"./\"",
+      "new": "\"source\": \"./plugin\"",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_marketplace_lists_this_plugin"
+      ]
+    }
+  ]
+}

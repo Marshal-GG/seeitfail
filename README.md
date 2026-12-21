@@ -137,6 +137,19 @@ change to the code has left a spec behind.
 `check` on every push takes seconds; `run` breaks the code and runs your tests. There is a
 pre-commit hook too: [continuous integration](https://github.com/Marshal-GG/seeitfail/blob/main/docs/01_guide/04_continuous_integration.md).
 
+## With a coding agent
+
+A skill teaches your coding agent to prove the tests it writes can fail: it writes the spec, runs
+it and reports the verdict, and a MISSED is reported as a finding, never as a pass. In Claude Code:
+
+```sh
+claude plugin marketplace add Marshal-GG/seeitfail
+claude plugin install seeitfail@seeitfail
+```
+
+Other agents that read skills: `npx skills add Marshal-GG/seeitfail`. More in
+[with a coding agent](https://github.com/Marshal-GG/seeitfail/blob/main/docs/01_guide/06_coding_agents.md).
+
 ## Test runners
 
 seeitfail can run any command. For these, it also knows how a failing test is reported, so a
