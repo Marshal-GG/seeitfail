@@ -30,6 +30,15 @@ seeitfail's own guards: each breaks one, and names the test that must fail.
 When you add a guard, add its test, and a mutation that proves the test
 catches it. Run that mutation with `--only` before you open a pull request.
 
+## The wiki
+
+The [wiki](https://github.com/Marshal-GG/seeitfail/wiki) is made from `docs/`
+by `scripts/wiki.py`, and the Wiki workflow publishes it each time `docs/`
+changes on `main`. Change a page by changing its file here: anything written
+in the wiki itself is replaced at the next publish. `tests/test_wiki.py`
+builds it on every run, so a broken link, or a doc the index leaves out,
+fails CI before it reaches the wiki.
+
 ## Rules for the code
 
 - **No dependencies.** seeitfail uses only the Python standard library, so it

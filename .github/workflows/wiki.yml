@@ -1,0 +1,48 @@
+name: Wiki
+
+# The wiki is made from docs/ by scripts/wiki.py, and replaced each time docs/ changes on main:
+# change a page in docs/, never in the wiki.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "pyproject.toml"
+      - "scripts/wiki.py"
+      - ".github/workflows/wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make the pages from docs/
+        run: python3 scripts/wiki.py "$GITHUB_REPOSITORY" "$RUNNER_TEMP/pages"
+      - name: Push them to the wiki
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone --quiet --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$RUNNER_TEMP/wiki"
+          cd "$RUNNER_TEMP/wiki"
+          git rm --quiet --ignore-unmatch -- '*.md'
+          cp "$RUNNER_TEMP/pages/"*.md .
+          git add --all
+          if git diff --cached --quiet; then
+            echo "The wiki already matches docs/."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Pages from docs/ at ${GITHUB_SHA::7}"
+          git push --quiet

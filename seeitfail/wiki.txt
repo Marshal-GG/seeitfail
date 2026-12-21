@@ -1,0 +1,93 @@
+about: The wiki made from docs/: every link one it can follow, nothing broken published.
+
+=== a link between docs stays a link to the file
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_each_kind_of_link_is_turned_into_its_wiki_address
+--- old
+        if resolved in self.names:
+            return self.names[resolved] + anchor
+--- new
+--- end
+
+=== a link to the docs index is not the home page
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_each_kind_of_link_is_turned_into_its_wiki_address
+--- old
+        if resolved == "docs/README.md":
+            return "Home" + anchor
+--- new
+--- end
+
+=== a picture is linked as a page, not shown
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_each_kind_of_link_is_turned_into_its_wiki_address
+--- old
+            kind = "raw" if posixpath.splitext(resolved)[1].lower() in _IMAGES else "blob"
+--- new
+            kind = "blob"
+--- end
+
+=== a link to a missing file is published
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_a_link_to_a_file_that_does_not_exist_stops_the_build
+--- old
+        raise WikiError(f"a link to {target} in {folder} leads to {resolved}, which does not exist")
+--- new
+        return target
+--- end
+
+=== a link out of the repository is published
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_a_link_that_leaves_the_repository_stops_the_build
+--- old
+        if resolved == ".." or resolved.startswith("../"):
+--- new
+        if False:
+--- end
+
+=== a link written as code is rewritten
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_links_in_code_are_left_as_they_are
+--- old
+        for code in _CODE.finditer(line):
+--- new
+        for code in []:
+--- end
+
+=== a link in a code block is rewritten
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_links_in_code_are_left_as_they_are
+--- old
+            if opening:
+                fence = opening.group(1)
+--- new
+            if False:
+                fence = opening.group(1)
+--- end
+
+=== a doc the index leaves out is published with no way to it
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_a_doc_the_index_leaves_out_stops_the_build
+--- old
+    if left_out:
+--- new
+    if False:
+--- end
+
+=== a title no page can be named by is used
+file: scripts/wiki.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_wiki.py
+expect: FAILED tests/test_wiki.py::test_a_title_no_page_can_be_named_by_is_refused
+--- old
+    if not _PAGE_TITLE.fullmatch(title):
+--- new
+    if False:
+--- end
