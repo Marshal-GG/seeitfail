@@ -4,6 +4,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+## 2026.12.6 (2026-12-21)
+
 - `seeitfail check` finds a dotnet test spec whose expected test is gone, from
   the `.cs` files of the project the command tests.
 - `seeitfail check` finds a swift test spec whose expected XCTest case is
