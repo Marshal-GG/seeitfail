@@ -129,6 +129,8 @@ def test_the_skill_explains_every_verdict():
 def test_the_plugin_is_named_for_the_skill():
     plugin = json.loads(PLUGIN.read_text(encoding="utf-8"))
     assert plugin["name"] == frontmatter()["name"]
+    # The directory capitalises a name it is not given; seeitfail is written in lower case.
+    assert plugin.get("displayName") == plugin["name"], plugin.get("displayName")
 
 
 def test_the_marketplace_lists_this_plugin():

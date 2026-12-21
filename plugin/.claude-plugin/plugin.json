@@ -1,11 +1,14 @@
 {
   "name": "seeitfail",
+  "displayName": "seeitfail",
   "description": "Prove each test fails when the code it guards is broken: write a seeitfail spec, run it, and read the verdict.",
   "author": {
     "name": "MarshalX"
   },
   "homepage": "https://github.com/Marshal-GG/seeitfail",
   "repository": "https://github.com/Marshal-GG/seeitfail",
+  "documentationUrl": "https://github.com/Marshal-GG/seeitfail/blob/main/docs/01_guide/06_coding_agents.md",
+  "supportUrl": "https://github.com/Marshal-GG/seeitfail/issues",
   "license": "Apache-2.0",
   "icon": "./.claude-plugin/icon.png",
   "keywords": [

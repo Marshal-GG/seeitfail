@@ -198,6 +198,24 @@
       "expect": [
         "FAILED tests/test_skill.py::test_the_icon_is_a_square_png_the_directory_takes"
       ]
+    },
+    {
+      "name": "the directory left to capitalise the name",
+      "file": "plugin/.claude-plugin/plugin.json",
+      "old": "\"displayName\": \"seeitfail\"",
+      "new": "\"displayName\": \"Seeitfail\"",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_plugin_is_named_for_the_skill"
+      ]
     }
   ]
 }
