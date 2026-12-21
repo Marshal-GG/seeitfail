@@ -49,9 +49,11 @@ Claude's plugin directory takes from anyone. `tests/test_skill.py` holds the
 skill to the code: every command
 and option it shows exists, its example spec parses, its runner lines match the
 [test runners](../01_guide/03_test_runners.md) guide, and it explains every
-verdict. Agents read the skill from `main`, while `uvx seeitfail` runs the
-latest release, so describe a new option in the skill only once it is
-released. `claude plugin validate .` checks the manifests.
+verdict. Agents read the skill from `main`, while the seeitfail they run is
+the release the user installed, so describe a new option in the skill only once
+it is released. The directory refuses a plugin that has the agent fetch and run
+a package itself, so the skill asks the user to install seeitfail, and the tests
+fail if it ever says `uvx`, `pipx run` or `npx` before `seeitfail`. `claude plugin validate .` checks the manifests.
 
 ## Rules for the code
 

@@ -93,6 +93,16 @@ def test_every_command_in_the_skill_exists():
     assert {"run", "check", "find"} <= set(seen), seen
 
 
+def test_the_skill_never_has_the_agent_fetch_seeitfail():
+    # Claude's plugin directory refuses a plugin that has the agent download and run a package
+    # itself; the skill asks the user to install seeitfail instead.
+    fetch = re.search(r"\b(?:uvx|pipx run|npx)\s+seeitfail\b", skill_text())
+    assert not fetch, f"the skill fetches seeitfail: {fetch.group(0)!r}"
+    assert "pipx install seeitfail" in skill_text(), (
+        "the skill does not say how to install seeitfail"
+    )
+
+
 def test_the_example_spec_parses(tmp_path):
     blocks = [code for code in fences(skill_text()) if code.startswith("===")]
     assert blocks, "the skill shows no spec"

@@ -48,12 +48,13 @@ with the skill:
 The spec stays in your repository, so the proof can run again in
 [continuous integration](04_continuous_integration.md).
 
-When seeitfail is not installed, the skill runs it with `uvx seeitfail` or
-`pipx run seeitfail`, so the machine needs Python 3.11 or newer.
+The skill needs seeitfail installed, with Python 3.11 or newer:
+`pipx install seeitfail`. When it is not, the agent asks you to install it, and
+installs nothing itself.
 
 ## Privacy
 
 The skill and seeitfail collect nothing and send nothing. seeitfail runs on
 your computer: it changes only the files your specs name, runs the commands
-they give, and puts each file back. When seeitfail is not installed, `uvx` or
-`pipx` downloads it from PyPI the first time it runs.
+they give, and puts each file back. The skill installs nothing: you install
+seeitfail yourself, from PyPI.

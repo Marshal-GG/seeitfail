@@ -22,9 +22,12 @@ the spec says, and puts the file back byte for byte.
 
 ## Running seeitfail
 
-Use `seeitfail` if it is installed. If it is not, run it without installing anything into the
-project: `uvx seeitfail run` or `pipx run seeitfail run`. It needs Python 3.11 or newer and nothing
-else.
+First check that it is installed: `seeitfail --version`. If the command is not found, stop. Tell
+the user that seeitfail is not installed and how to install it (`pipx install seeitfail`,
+`uv tool install seeitfail` or `pip install seeitfail`; it needs Python 3.11 or newer and nothing
+else), and wait for them. Do not install it or fetch it from a package registry yourself, do not
+look for it elsewhere, and do not imitate it by editing the code by hand: a break you make yourself
+is not put back when something goes wrong.
 
 ## 1. Choose the break
 

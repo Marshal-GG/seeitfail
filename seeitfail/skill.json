@@ -234,6 +234,24 @@
       "expect": [
         "FAILED tests/test_skill.py::test_the_plugin_links_into_this_repository_resolve"
       ]
+    },
+    {
+      "name": "the skill fetching seeitfail itself",
+      "file": "plugin/skills/seeitfail/SKILL.md",
+      "old": "Do not install it or fetch it from a package registry yourself, do not",
+      "new": "Or run it with `uvx seeitfail run`. Do not",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_skill_never_has_the_agent_fetch_seeitfail"
+      ]
     }
   ]
 }
