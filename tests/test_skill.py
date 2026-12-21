@@ -133,6 +133,23 @@ def test_the_plugin_is_named_for_the_skill():
     assert plugin.get("displayName") == plugin["name"], plugin.get("displayName")
 
 
+def test_the_plugin_links_into_this_repository_resolve():
+    # The directory shows these links on the listing; one into this repository must reach a file,
+    # and a heading when it names one.
+    plugin = json.loads(PLUGIN.read_text(encoding="utf-8"))
+    base = "https://github.com/Marshal-GG/seeitfail/blob/main/"
+    links = [plugin[key] for key in ("documentationUrl", "privacyPolicyUrl")]
+    for link in links:
+        assert link.startswith(base), link
+        path, _, heading = link[len(base) :].partition("#")
+        target = ROOT / path
+        assert target.is_file(), f"{link}: no {path}"
+        if heading:
+            headings = re.findall(r"^#+ (.+)$", target.read_text(encoding="utf-8"), re.M)
+            slugs = {re.sub(r"[^a-z0-9 -]", "", h.lower()).replace(" ", "-") for h in headings}
+            assert heading in slugs, f"{link}: no heading #{heading} in {path}"
+
+
 def test_the_marketplace_lists_this_plugin():
     marketplace = json.loads(MARKETPLACE.read_text(encoding="utf-8"))
     plugin = json.loads(PLUGIN.read_text(encoding="utf-8"))

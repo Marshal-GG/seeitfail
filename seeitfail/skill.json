@@ -216,6 +216,24 @@
       "expect": [
         "FAILED tests/test_skill.py::test_the_plugin_is_named_for_the_skill"
       ]
+    },
+    {
+      "name": "the privacy link left without its heading",
+      "file": "docs/01_guide/06_coding_agents.md",
+      "old": "## Privacy\n",
+      "new": "## Your data\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_plugin_links_into_this_repository_resolve"
+      ]
     }
   ]
 }

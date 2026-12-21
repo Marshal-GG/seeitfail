@@ -9,6 +9,7 @@
   "repository": "https://github.com/Marshal-GG/seeitfail",
   "documentationUrl": "https://github.com/Marshal-GG/seeitfail/blob/main/docs/01_guide/06_coding_agents.md",
   "supportUrl": "https://github.com/Marshal-GG/seeitfail/issues",
+  "privacyPolicyUrl": "https://github.com/Marshal-GG/seeitfail/blob/main/docs/01_guide/06_coding_agents.md#privacy",
   "license": "Apache-2.0",
   "icon": "./.claude-plugin/icon.png",
   "keywords": [
