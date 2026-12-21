@@ -1,0 +1,77 @@
+{
+  "about": "dotnet test tests whose expected failures have been renamed or removed.",
+  "mutations": [
+    {
+      "name": "a renamed dotnet test is not reported as stale",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.dotnet_stale_names(mutation, root)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_dotnet_test_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_dotnet_test_that_is_gone"
+      ]
+    },
+    {
+      "name": "a class with a primary constructor is not read",
+      "file": "src/seeitfail/runners.py",
+      "old": "    r\"(?:\\([^)]*\\)\\s*)?\"\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_dotnet_test_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_dotnet_test_that_is_gone"
+      ]
+    },
+    {
+      "name": "an attribute holding brackets or a string hides the test it marks",
+      "file": "src/seeitfail/runners.py",
+      "old": "    # An attribute may hold brackets or strings of its own: ``[InlineData(new[] { 1 })]``.\n    r'(?P<attributes>(?:\\[(?:[^\\[\\]\"]|\"(?:\\\\.|[^\"\\\\])*\"|\\[[^\\[\\]]*\\])*\\]\\s*)*)'\n",
+      "new": "    r\"(?P<attributes>(?:\\[[^\\]]*\\]\\s*)*)\"\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_dotnet_test_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_dotnet_test_that_is_gone"
+      ]
+    },
+    {
+      "name": "a name the project gave a test is reported as gone",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if not matches and named:\n            continue\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_dotnet_name_check_skips_what_it_cannot_resolve"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_dotnet_name_check_skips_what_it_cannot_resolve"
+      ]
+    }
+  ]
+}

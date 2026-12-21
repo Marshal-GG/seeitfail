@@ -32,6 +32,7 @@ def problems(mutation: Mutation, root: pathlib.Path) -> list[str]:
         + runners.pytest_stale_names(mutation, root)
         + runners.unittest_stale_names(mutation, root)
         + runners.phpunit_stale_names(mutation, root)
+        + runners.dotnet_stale_names(mutation, root)
         + runners.js_stale_names(mutation, root)
         + runners.node_stale_names(mutation, root)
         + runners.swift_stale_names(mutation, root)

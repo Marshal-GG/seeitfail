@@ -1004,3 +1004,157 @@ def test_swift_names_follow_the_package_path(tmp_path):
         assert runners.swift_stale_names(gone, tmp_path) == [
             'no test is named "CoreTests.testGone"'
         ], cmd
+
+
+_XUNIT_TEST_FILE = """using Xunit;
+
+namespace Refunds.Tests;
+
+public class RefundTest : IClassFixture<Database>
+{
+    [Fact]
+    public void NeedsApproval() { Assert.True(Helper()); }
+
+    [Theory]
+    [InlineData(1)]
+    public async Task AllowsSmall(int amount) { }
+
+    private bool Helper() => true;
+
+    public class Nested
+    {
+        [Fact] public void Deep() { }
+    }
+}
+"""
+
+_NUNIT_TEST_FILE = """namespace Shop.Tests {
+    public class CartTests {
+        [Test] public void Adds() { }
+
+        [TestCase(1, 2)]
+        public void Sums(int a, int b) { }
+    }
+}
+"""
+
+
+_PRIMARY_TEST_FILE = """namespace Refunds.Tests;
+
+public class PrimaryTest(Database db) : IClassFixture<Database>
+{
+    [Fact]
+    public void Connects() { }
+
+    [Theory]
+    [InlineData(new[] { 1, 2 })]
+    public void Sums(int[] values) { }
+
+    [Theory]
+    [InlineData("a]b")]
+    public void Parses(string text) { }
+}
+"""
+
+
+def _dotnet(cmd: str, *expect: str, cwd: str = ""):
+    return mutation(cmd=cmd, expect=expect, cwd=cwd)
+
+
+def _dotnet_project(root, folder: str = "tests/Refunds.Tests"):
+    project = root / folder
+    project.mkdir(parents=True)
+    (project / "Refunds.Tests.csproj").write_text("<Project />\n", encoding="utf-8")
+    (project / "RefundTest.cs").write_text(_XUNIT_TEST_FILE, encoding="utf-8")
+    (project / "CartTests.cs").write_text(_NUNIT_TEST_FILE, encoding="utf-8")
+    (project / "PrimaryTest.cs").write_text(_PRIMARY_TEST_FILE, encoding="utf-8")
+    (project / "obj").mkdir()
+    (project / "obj" / "Stale.cs").write_text(
+        "namespace Refunds.Tests;\npublic class RefundTest { [Fact] public void Gone() { } }\n",
+        encoding="utf-8",
+    )
+    return project
+
+
+def test_check_finds_a_dotnet_test_that_is_gone(tmp_path, monkeypatch):
+    root = guarded(tmp_path)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("check must not execute dotnet")
+
+    monkeypatch.setattr("subprocess.Popen", must_not_run)
+    _dotnet_project(root)
+    for cmd in (
+        "dotnet test tests/Refunds.Tests",
+        "dotnet test tests/Refunds.Tests/Refunds.Tests.csproj -c Release --filter Refund",
+    ):
+        for current in (
+            "Failed Refunds.Tests.RefundTest.NeedsApproval",
+            "Failed Refunds.Tests.RefundTest.AllowsSmall(amount: 1)",
+            "Failed Shop.Tests.CartTests.Adds",
+            "Failed Shop.Tests.CartTests.Sums(1,2)",
+            "Failed Refunds.Tests.PrimaryTest.Connects",
+            "Failed Refunds.Tests.PrimaryTest.Sums",
+            "Failed Refunds.Tests.PrimaryTest.Parses",
+            "Assert.Equal() Failure",
+        ):
+            assert check.problems(_dotnet(cmd, current), root) == [], (cmd, current)
+        for gone in (
+            "Refunds.Tests.RefundTest.Gone",
+            "Refunds.Tests.RefundTest.Helper",
+            "Refunds.Tests.RefundTest.Deep",
+            "Other.Tests.RefundTest.NeedsApproval",
+        ):
+            assert check.problems(_dotnet(cmd, f"Failed {gone}"), root) == [
+                f'no test is named "{gone}"'
+            ], (cmd, gone)
+
+
+def test_dotnet_names_follow_the_command_folder(tmp_path):
+    _dotnet_project(tmp_path)
+    cwd = "tests/Refunds.Tests"
+    current = _dotnet("dotnet test", "Failed Refunds.Tests.RefundTest.NeedsApproval", cwd=cwd)
+    assert runners.dotnet_stale_names(current, tmp_path) == []
+    gone = _dotnet("dotnet test", "Failed Refunds.Tests.RefundTest.Gone", cwd=cwd)
+    assert runners.dotnet_stale_names(gone, tmp_path) == [
+        'no test is named "Refunds.Tests.RefundTest.Gone"'
+    ]
+
+
+def test_dotnet_name_check_skips_what_it_cannot_resolve(tmp_path):
+    project = _dotnet_project(tmp_path)
+    (project / "Inherited.cs").write_text(
+        "namespace Refunds.Tests;\npublic class InheritedTest : RefundBase { }\n", encoding="utf-8"
+    )
+    (project / "Partial.cs").write_text(
+        "namespace Refunds.Tests;\n"
+        "public partial class PartialTest { [Fact] public void Here() { } }\n",
+        encoding="utf-8",
+    )
+    (project / "Named.cs").write_text(
+        "namespace Refunds.Tests;\n"
+        "public class NamedTest\n{\n"
+        '    [Fact(DisplayName = "Refund.approval needs a manager")]\n'
+        "    public void NeedsApproval() { }\n}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "Refunds.sln").write_text("\n", encoding="utf-8")
+    for cmd, name in (
+        ("dotnet test tests/Refunds.Tests", "Refunds.Tests.InheritedTest.Gone"),
+        ("dotnet test tests/Refunds.Tests", "Refunds.Tests.PartialTest.Gone"),
+        ("dotnet test tests/Refunds.Tests", "Refunds.Tests.RefundTest+Nested.Gone"),
+        ("dotnet test tests/Refunds.Tests", "Refunds.Tests.Nested.Gone"),
+        ("dotnet test tests/Refunds.Tests", "Refund.approval needs a manager"),
+        ("dotnet test", "Refunds.Tests.RefundTest.Gone"),
+        ("dotnet test Refunds.sln", "Refunds.Tests.RefundTest.Gone"),
+        ("dotnet test tests/Missing", "Refunds.Tests.RefundTest.Gone"),
+        ("python -m pytest tests", "Refunds.Tests.RefundTest.Gone"),
+    ):
+        assert runners.dotnet_stale_names(_dotnet(cmd, f"Failed {name}"), tmp_path) == [], (
+            cmd,
+            name,
+        )
+    gone = _dotnet("dotnet test tests/Refunds.Tests", "Failed Refunds.Tests.RefundTest.Gone")
+    assert runners.dotnet_stale_names(gone, tmp_path) == [
+        'no test is named "Refunds.Tests.RefundTest.Gone"'
+    ]

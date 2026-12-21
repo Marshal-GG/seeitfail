@@ -10,6 +10,7 @@ its mutation expects.
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import glob
 import os
@@ -759,6 +760,204 @@ _PHP_TRAIT_USE = re.compile(r"^\s*use\s+\\?\w", re.M)
 _PHP_TEST_METHOD = re.compile(r"\bfunction\s+(test\w*)\s*\(", re.I)
 _PHP_MARKED_TEST = re.compile(
     r"(?:#\[[^\]]*\bTest\b[^\]]*\]|@test\b)[^{;]*?\bfunction\s+(\w+)\s*\(", re.S
+)
+
+
+def dotnet_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Each ``Failed <namespace>.<class>.<method>`` a dotnet test mutation expects that the
+    project no longer declares as a test.
+
+    The project is the spec's folder, or the folder or ``.csproj`` the command
+    names; a solution or anything else it cannot map is skipped.  A test is a
+    method marked ``[Fact]``, ``[Theory]``, ``[Test]``, ``[TestCase]`` or
+    ``[TestMethod]`` in a class of that name in that namespace, block or
+    file-scoped.  A nested class, a class with a base class, and a ``partial``
+    class that lacks the method are skipped, since the method may be declared
+    where this check cannot see it, so the check never reports a test that exists.
+    For the same reason, in a project that gives its tests names of their own
+    (``DisplayName``, ``TestName``, ``SetName``), a name that matches no class
+    is skipped: it may be one of those.
+    """
+    if kind(mutation.cmd) != DOTNET:
+        return []
+    expected: list[str] = []
+    for text in mutation.expect:
+        match = _DOTNET_EXPECT.match(text)
+        if match and match["name"] not in expected:
+            expected.append(match["name"])
+    if not expected:
+        return []
+    found = words(mutation.cmd)
+    folder = _dotnet_project(_cwd(mutation, root, found), found[_index(found, "test") + 1 :])
+    if folder is None:
+        return []
+    sources = [
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in sorted(folder.rglob("*.cs"))
+        if not {"bin", "obj"} & set(path.relative_to(folder).parts)
+    ]
+    classes = [item for source in sources for item in _dotnet_classes(source)]
+    named = any(_CS_OWN_NAME.search(source) for source in sources)
+    problems = []
+    for name in expected:
+        if "+" in name or name.count(".") < 1:
+            continue
+        *namespace, cls, method = name.split(".")
+        matches = [c for c in classes if c.name == cls and c.namespace == ".".join(namespace)]
+        if not matches and named:
+            continue
+        if any(c.nested or c.inherits for c in matches):
+            continue
+        if any(method in c.tests for c in matches):
+            continue
+        if any(c.partial for c in matches):
+            continue
+        problems.append(f'no test is named "{name}"')
+    return problems
+
+
+@dataclasses.dataclass(frozen=True)
+class _DotnetClass:
+    name: str
+    namespace: str
+    nested: bool
+    inherits: bool
+    partial: bool
+    tests: frozenset[str]
+
+
+def _dotnet_project(cwd: pathlib.Path, args: list[str]) -> pathlib.Path | None:
+    """The folder of the project a ``dotnet test`` command tests, or None for a solution."""
+    target = None
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in _DOTNET_VALUE_OPTIONS:
+            index += 2
+            continue
+        if not arg.startswith("-"):
+            if target is not None:
+                return None
+            target = arg
+        index += 1
+    if target is None:
+        return cwd if cwd.is_dir() and not any(cwd.glob("*.sln*")) else None
+    path = cwd / target
+    if path.suffix == ".csproj" and path.is_file():
+        return path.parent
+    if path.is_dir() and not any(path.glob("*.sln*")):
+        return path
+    return None
+
+
+def _dotnet_classes(source: str) -> list[_DotnetClass]:
+    """The classes in one C# file, with their namespace and the test methods in their body."""
+    file_scoped = _CS_FILE_NAMESPACE.search(source)
+    blocks = [
+        (match.end() - 1, _closing_brace(source, match.end() - 1), match["name"])
+        for match in _CS_BLOCK_NAMESPACE.finditer(source)
+    ]
+    spans = [
+        (match.end() - 1, _closing_brace(source, match.end() - 1))
+        for match in _CS_CLASS.finditer(source)
+    ]
+    result = []
+    for match, (start, end) in zip(_CS_CLASS.finditer(source), spans, strict=True):
+        enclosing = [name for open_, close, name in blocks if open_ < start < close]
+        namespace = (
+            ".".join(enclosing) if enclosing else (file_scoped["name"] if file_scoped else "")
+        )
+        depth = _brace_depth(source, match.start()) - len(enclosing)
+        bases = [base.strip() for base in (match["bases"] or "").split(",") if base.strip()]
+        body = list(source[start + 1 : end])
+        for inner_start, inner_end in spans:
+            if start < inner_start < end:
+                inner_class = source.rfind("class", start, inner_start)
+                for index in range(max(inner_class, start + 1), min(inner_end + 1, end)):
+                    body[index - start - 1] = " "
+        body = "".join(body)
+        tests = frozenset(
+            declaration["method"]
+            for declaration in _CS_METHOD.finditer(body)
+            if _CS_TEST_ATTRIBUTE.search(declaration["attributes"])
+        )
+        result.append(
+            _DotnetClass(
+                name=match["name"],
+                namespace=namespace,
+                nested=depth > 0,
+                inherits=any(not _CS_INTERFACE.match(base) for base in bases),
+                partial="partial" in match["modifiers"].split(),
+                tests=tests,
+            )
+        )
+    return result
+
+
+def _closing_brace(source: str, start: int) -> int:
+    """The index of the brace that closes the one at [start], or the end of [source]."""
+    depth = 0
+    for index in range(start, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return index
+    return len(source)
+
+
+def _brace_depth(source: str, end: int) -> int:
+    """How many braces are open at [end] in [source]."""
+    return source.count("{", 0, end) - source.count("}", 0, end)
+
+
+_DOTNET_EXPECT = re.compile(r"\s*Failed\s+(?P<name>[\w.+]+)")
+_DOTNET_VALUE_OPTIONS = frozenset(
+    {
+        "-c",
+        "--configuration",
+        "-f",
+        "--framework",
+        "--filter",
+        "-l",
+        "--logger",
+        "-o",
+        "--output",
+        "-r",
+        "--runtime",
+        "--results-directory",
+        "-s",
+        "--settings",
+        "-a",
+        "--test-adapter-path",
+        "-v",
+        "--verbosity",
+        "--collect",
+        "-e",
+        "--environment",
+    }
+)
+_CS_FILE_NAMESPACE = re.compile(r"^\s*namespace\s+(?P<name>[\w.]+)\s*;", re.M)
+_CS_BLOCK_NAMESPACE = re.compile(r"\bnamespace\s+(?P<name>[\w.]+)\s*\{")
+_CS_CLASS = re.compile(
+    r"(?P<modifiers>(?:\b(?:public|internal|private|protected|static|sealed|abstract|partial)\s+)*)"
+    r"\bclass\s+(?P<name>\w+)\s*(?:<[^>{]*>)?\s*"
+    # A primary constructor's parameters, as in ``class RefundTest(Database db)``.
+    r"(?:\([^)]*\)\s*)?"
+    r"(?::\s*(?P<bases>[^{]+?))?\s*(?:where\b[^{]*)?\{"
+)
+_CS_INTERFACE = re.compile(r"I[A-Z]\w*(?:<.*>)?$")
+_CS_METHOD = re.compile(
+    # An attribute may hold brackets or strings of its own: ``[InlineData(new[] { 1 })]``.
+    r'(?P<attributes>(?:\[(?:[^\[\]"]|"(?:\\.|[^"\\])*"|\[[^\[\]]*\])*\]\s*)*)'
+    r"(?:\b(?:public|private|protected|internal|static|async|virtual|override|sealed)\s+)*"
+    r"[\w<>\[\],.?]+\s+(?P<method>\w+)\s*(?:<[^>(]*>)?\s*\("
+)
+_CS_TEST_ATTRIBUTE = re.compile(r"\b(?:Fact|Theory|Test|TestCase|TestMethod)\b")
+# A name a project gives a test, which ``dotnet test`` prints in place of the method's.
+_CS_OWN_NAME = re.compile(
+    r"\b(?:DisplayName|TestName)\s*=|\.SetName\s*\(|\[\s*(?:Data)?TestMethod\s*\(\s*\""
 )
 
 
