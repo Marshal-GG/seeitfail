@@ -154,7 +154,8 @@ CAUGHT names the test that caught the break:
 - PHPUnit
 
 For pytest, python -m unittest, Jest, Vitest, node --test, go test, cargo test, RSpec, Gradle,
-Maven, flutter test and dart test, `check` also makes sure the tests a spec expects still exist.
+Maven, dotnet test, swift test, PHPUnit, flutter test and dart test, `check` also makes sure the
+tests a spec expects still exist.
 For every runner it reports an `expect` that holds a test's duration, which only a run that
 takes exactly as long would match.
 
