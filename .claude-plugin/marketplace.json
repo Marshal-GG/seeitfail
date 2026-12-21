@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "seeitfail",
-      "source": "./",
+      "source": "./plugin",
       "description": "Prove each test fails when the code it guards is broken: write a seeitfail spec, run it, and read the verdict.",
       "category": "development",
       "homepage": "https://github.com/Marshal-GG/seeitfail"

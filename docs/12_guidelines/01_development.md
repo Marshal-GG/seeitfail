@@ -41,9 +41,12 @@ fails CI before it reaches the wiki.
 
 ## The skill for coding agents
 
-`skills/seeitfail/SKILL.md` teaches coding agents to use seeitfail, and
-`.claude-plugin/` makes the repository a Claude Code plugin and its own
-marketplace. `tests/test_skill.py` holds the skill to the code: every command
+`plugin/` is a Claude Code plugin: `plugin/skills/seeitfail/SKILL.md` teaches
+coding agents to use seeitfail, and `plugin/.claude-plugin/` holds its manifest
+and icon. `.claude-plugin/marketplace.json` makes the repository a marketplace
+for it. The plugin folder holds only Markdown, JSON and PNG files, which is what
+Claude's plugin directory takes from anyone. `tests/test_skill.py` holds the
+skill to the code: every command
 and option it shows exists, its example spec parses, its runner lines match the
 [test runners](../01_guide/03_test_runners.md) guide, and it explains every
 verdict. Agents read the skill from `main`, while `uvx seeitfail` runs the

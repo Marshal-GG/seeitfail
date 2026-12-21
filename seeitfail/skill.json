@@ -3,7 +3,7 @@
   "mutations": [
     {
       "name": "the skill named apart from its folder",
-      "file": "skills/seeitfail/SKILL.md",
+      "file": "plugin/skills/seeitfail/SKILL.md",
       "old": "name: seeitfail\n",
       "new": "name: see-it-fail\n",
       "cmd": [
@@ -21,7 +21,7 @@
     },
     {
       "name": "a description too long for the open standard",
-      "file": "skills/seeitfail/SKILL.md",
+      "file": "plugin/skills/seeitfail/SKILL.md",
       "old": "and keeping specs up to date.\n",
       "new": "and keeping specs up to date. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding. Padding.\n",
       "cmd": [
@@ -39,7 +39,7 @@
     },
     {
       "name": "a flag the command line does not have",
-      "file": "skills/seeitfail/SKILL.md",
+      "file": "plugin/skills/seeitfail/SKILL.md",
       "old": "--only \"needs approval\"",
       "new": "--just \"needs approval\"",
       "cmd": [
@@ -57,7 +57,7 @@
     },
     {
       "name": "an example spec that does not parse",
-      "file": "skills/seeitfail/SKILL.md",
+      "file": "plugin/skills/seeitfail/SKILL.md",
       "old": "--- end\n```",
       "new": "--- stop\n```",
       "cmd": [
@@ -75,7 +75,7 @@
     },
     {
       "name": "a runner's line drifted from the guide",
-      "file": "skills/seeitfail/SKILL.md",
+      "file": "plugin/skills/seeitfail/SKILL.md",
       "old": "`--- FAIL: TestRefundNeedsApproval`",
       "new": "`--- FAILED: TestRefundNeedsApproval`",
       "cmd": [
@@ -93,7 +93,7 @@
     },
     {
       "name": "a runner left out of the skill",
-      "file": "skills/seeitfail/SKILL.md",
+      "file": "plugin/skills/seeitfail/SKILL.md",
       "old": "| PHPUnit |",
       "new": "| PHP |",
       "cmd": [
@@ -111,7 +111,7 @@
     },
     {
       "name": "a verdict left out of the skill",
-      "file": "skills/seeitfail/SKILL.md",
+      "file": "plugin/skills/seeitfail/SKILL.md",
       "old": "| UNRESTORED |",
       "new": "| RESTORED |",
       "cmd": [
@@ -129,7 +129,7 @@
     },
     {
       "name": "the plugin named apart from the skill",
-      "file": ".claude-plugin/plugin.json",
+      "file": "plugin/.claude-plugin/plugin.json",
       "old": "\"name\": \"seeitfail\"",
       "new": "\"name\": \"seeitfail-skill\"",
       "cmd": [
@@ -148,8 +148,8 @@
     {
       "name": "the marketplace pointing away from the plugin",
       "file": ".claude-plugin/marketplace.json",
-      "old": "\"source\": \"./\"",
-      "new": "\"source\": \"./plugin\"",
+      "old": "\"source\": \"./plugin\"",
+      "new": "\"source\": \"./\"",
       "cmd": [
         "python",
         "-m",
@@ -161,6 +161,42 @@
       ],
       "expect": [
         "FAILED tests/test_skill.py::test_the_marketplace_lists_this_plugin"
+      ]
+    },
+    {
+      "name": "a skill that starts like a script",
+      "file": "plugin/skills/seeitfail/SKILL.md",
+      "old": "---\nname: seeitfail\n",
+      "new": "#!/bin/sh\n---\nname: seeitfail\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_plugin_folder_holds_only_what_the_directory_takes"
+      ]
+    },
+    {
+      "name": "an icon the directory would not take",
+      "file": "plugin/.claude-plugin/plugin.json",
+      "old": "\"icon\": \"./.claude-plugin/icon.png\"",
+      "new": "\"icon\": \"./.claude-plugin/icon.jpg\"",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_skill.py"
+      ],
+      "expect": [
+        "FAILED tests/test_skill.py::test_the_icon_is_a_square_png_the_directory_takes"
       ]
     }
   ]

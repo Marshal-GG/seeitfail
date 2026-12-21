@@ -5,14 +5,16 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import struct
 
 from seeitfail import cli, run, spec
 
 from test_docs import NAMES
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKILL = ROOT / "skills" / "seeitfail" / "SKILL.md"
-PLUGIN = ROOT / ".claude-plugin" / "plugin.json"
+PLUGIN_ROOT = ROOT / "plugin"
+SKILL = PLUGIN_ROOT / "skills" / "seeitfail" / "SKILL.md"
+PLUGIN = PLUGIN_ROOT / ".claude-plugin" / "plugin.json"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 GUIDE = ROOT / "docs" / "01_guide" / "03_test_runners.md"
 
@@ -134,5 +136,29 @@ def test_the_marketplace_lists_this_plugin():
     plugin = json.loads(PLUGIN.read_text(encoding="utf-8"))
     entries = [entry for entry in marketplace["plugins"] if entry["name"] == plugin["name"]]
     assert len(entries) == 1, marketplace["plugins"]
-    # The marketplace and the plugin are one repository: its source is the root.
-    assert entries[0]["source"] == "./"
+    # The plugin is a folder of its own, so the directory serves only what agents need.
+    assert (ROOT / entries[0]["source"]).resolve() == PLUGIN_ROOT.resolve(), entries[0]["source"]
+
+
+def test_the_plugin_folder_holds_only_what_the_directory_takes():
+    # Claude's plugin directory takes Markdown, JSON and images from anyone, and scripts only from
+    # verified organisations; a text file that starts with #! counts as a script.
+    for path in PLUGIN_ROOT.rglob("*"):
+        if not path.is_file():
+            continue
+        name = path.relative_to(PLUGIN_ROOT).as_posix()
+        assert path.suffix in {".md", ".json", ".png"}, f"{name} is not Markdown, JSON or PNG"
+        if path.suffix != ".png":
+            assert not path.read_bytes().startswith(b"#!"), f"{name} starts like a script"
+            assert path.stat().st_size <= 500 * 1024, f"{name} is over 500 KiB"
+
+
+def test_the_icon_is_a_square_png_the_directory_takes():
+    plugin = json.loads(PLUGIN.read_text(encoding="utf-8"))
+    icon = (PLUGIN_ROOT / plugin["icon"]).resolve()
+    assert icon.is_file(), plugin["icon"]
+    data = icon.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "the icon is not a PNG"
+    width, height = struct.unpack(">II", data[16:24])
+    assert width == height and 512 <= width <= 2048, (width, height)
+    assert len(data) < 2 * 1024 * 1024
