@@ -38,8 +38,10 @@ Python 3.11 or newer, nothing else to install, and your tests can be in any lang
 - **The right test, for the right reason.** You name the test that must fail and the failure it
   must show. Any other failure reads WRONG REASON, never a pass.
 - **Your code comes back exactly.** Byte for byte, even if you stop a run halfway.
-- **Any language, any test runner.** pytest, Jest, Vitest, Node, Go, cargo, RSpec, Flutter, Dart,
-  Gradle and Maven name the test that caught the break. Any other command works by its exit code.
+- **Any language, any test runner.** pytest, `python -m unittest`, Jest, Vitest, `node --test`,
+  `go test`, `cargo test`, RSpec, `flutter test`, `dart test`, Gradle, Maven, `dotnet test`,
+  `swift test` and PHPUnit name the test that caught the break. Other commands are judged by their
+  exit code.
 - **Seconds, not hours.** Only the tests you name run: the clip above judges three breaks in about
   three seconds.
 - **Made for tests written by AI.** An agent can write a test that passes without testing anything.
