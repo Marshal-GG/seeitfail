@@ -10,6 +10,7 @@ whose mutations the test catches. Together they show what to write in
 | [go](go/) | go test | nothing |
 | [rust](rust/) | cargo test | nothing |
 | [node](node/) | node --test | nothing |
+| [jest](jest/) | Jest | `npm ci`, in that folder |
 | [dart](dart/) | dart test | `dart pub get`, in that folder |
 | [rspec](rspec/) | RSpec | `bundle install`, in that folder |
 
