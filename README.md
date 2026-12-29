@@ -38,7 +38,7 @@ Python 3.11 or newer, nothing else to install, and your tests can be in any lang
 - **The right test, for the right reason.** You name the test that must fail and the failure it
   must show. Any other failure reads WRONG REASON, never a pass.
 - **Your code comes back exactly.** Byte for byte, even if you stop a run halfway.
-- **Any language, any test runner.** pytest, `python -m unittest`, Jest, Vitest, `node --test`,
+- **Any language, any test runner.** pytest, `python -m unittest`, Jest, Vitest, `node --test`, `bun test`,
   `go test`, `cargo test`, RSpec, `flutter test`, `dart test`, Gradle, Maven, `dotnet test`,
   `swift test` and PHPUnit name the test that caught the break. Other commands are judged by their
   exit code.
@@ -162,6 +162,7 @@ CAUGHT names the test that caught the break:
 - python -m unittest
 - Jest and Vitest
 - node --test
+- bun test
 - go test
 - cargo test
 - RSpec

@@ -745,3 +745,41 @@ def test_phpunit_failure_lines_require_class_and_method():
     assert runners.failing_tests(runners.PHPUNIT, output) == [
         r"3) Tests\RefundTest::testNeedsApproval",
     ]
+
+
+def test_bun_failure_names_and_load_errors():
+    failed = (
+        "bun test v1.5.0 (9749a871a)\n\n"
+        "failing.test.ts:\n"
+        "error: expect(received).toBe(expected)\n\n"
+        "Expected: 2\nReceived: 1\n\n"
+        "(fail) refund > caps [0.90ms]\n"
+        "(pass) refund > fine [0.03ms]\n\n"
+        " 1 pass\n 1 fail\n 2 expect() calls\n"
+        "Ran 2 tests across 1 file. [38.00ms]\n"
+    )
+    compile_error = (
+        "bun test v1.5.0 (9749a871a)\n\nbroken.test.ts:\n\n"
+        "# Unhandled error between tests\n-------------------------------\n"
+        'error: Expected identifier but found "="\n'
+        "    at /tmp/broken.test.ts:2:26\n"
+        "-------------------------------\n\n 0 pass\n 1 fail\n 1 error\n"
+        "Ran 1 test across 1 file. [10.00ms]\n"
+    )
+    runtime_error = (
+        "SyntaxError: intentional\n"
+        "      at <anonymous> (/tmp/runtime.test.ts:2:67)\n"
+        "(fail) throws SyntaxError [0.17ms]\n"
+    )
+    assert runners.kind("bun test failing.test.ts") == "bun test"
+    assert runners.kind([r"C:\tools\bun.exe", "test", "test.ts"]) == "bun test"
+    assert runners.kind("bun run test") == ""
+    assert runners.failing_tests("bun test", failed) == ["(fail) refund > caps"]
+    assert runners.why("bun test", _ended(failed)) == "refund > caps"
+    assert trial.expected("bun test", failed, ["caps"]) == ("(fail) refund > caps",)
+    colored = failed.replace("(fail)", "✗").replace("(pass)", "✓")
+    assert runners.why("bun test", _ended(colored)) == "refund > caps"
+    assert runners.failing_tests("bun test", compile_error) == []
+    assert runners.compile_error("bun test", compile_error)
+    assert not runners.compile_error("bun test", runtime_error)
+    assert runners.why("bun test", _ended(runtime_error)) == "throws SyntaxError"

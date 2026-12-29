@@ -74,6 +74,7 @@ What to write for each runner:
 | Jest | `npx jest tests/refund.test.js` | `● refund › needs approval` |
 | Vitest | `npx vitest run refunds.spec.mjs` | `FAIL  refunds.spec.mjs > refund > needs approval` |
 | node --test | `node --test --test-reporter=tap test/refunds.test.js` | two lines: `not ok` and `a refund needs approval` |
+| bun test | `bun test test/refunds.test.ts` | `(fail) a refund needs approval` |
 | go test | `go test -run ^TestRefundNeedsApproval$ ./billing/` | `--- FAIL: TestRefundNeedsApproval` |
 | cargo test | `cargo test refund_needs_approval` | `test tests::refund_needs_approval ... FAILED` |
 | RSpec | `bundle exec rspec spec/refund_spec.rb` | `rspec ./spec/refund_spec.rb:4 # refund needs approval` |

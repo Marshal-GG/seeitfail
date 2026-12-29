@@ -107,6 +107,22 @@ expect: a refund needs approval
   from them without running Node. It skips dynamic titles, and commands
   whose test files it cannot tell.
 
+## bun test
+
+```text
+cmd: bun test test/refunds.test.ts
+expect: (fail) a refund needs approval
+```
+
+- Bun writes `(fail) <name>` to a pipe, and may use `✗` with colour enabled.
+  Use the failure marker and name from the output, without a duration such
+  as `[0.90ms]`. A passing test starts with a different marker.
+- A file that stops before its tests can run prints
+  `# Unhandled error between tests`. It is reported as a compile error, not
+  as a failing test.
+- An ordinary exception inside a test still has the failing test's marker
+  and is not a compile error.
+
 ## Gradle, and JUnit XML reports
 
 ```text
