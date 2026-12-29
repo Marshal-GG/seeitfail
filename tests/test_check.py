@@ -77,6 +77,31 @@ def test_a_flutter_mutation_naming_a_renamed_test_is_stale(tmp_path):
     ]
 
 
+def test_the_variant_flutter_prints_after_a_name_is_not_part_of_it(tmp_path):
+    # testWidgets(..., variant: ...) runs once for each value, and flutter
+    # prints the value after the name: it is nowhere in the test file.
+    (tmp_path / "t_test.dart").write_text(
+        "void main() {\n"
+        "  testWidgets('it closes', (t) async {},\n"
+        "      variant: TargetPlatformVariant.only(TargetPlatform.windows));\n"
+        "  testWidgets('it fits', (t) async {}, variant: sizes);\n"
+        "  test('it is the last (variant: b)', () {});\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    for current in (
+        "it closes (variant: TargetPlatform.windows) [E]",
+        "closes (variant: TargetPlatform.windows) [E]",
+        "a group it fits (variant: Size(800.0, 600.0)) [E]",
+        "it is the last (variant: b) [E]",
+    ):
+        assert runners.dart_stale_names(_flutter(current), tmp_path) == [], current
+    # A renamed test is still found, and named as the spec has it.
+    assert runners.dart_stale_names(
+        _flutter("it shuts (variant: TargetPlatform.windows) [E]"), tmp_path
+    ) == ['no test is named "it shuts (variant: TargetPlatform.windows)"']
+
+
 def test_a_name_built_at_run_time_is_not_called_missing(tmp_path):
     # test(c['name'], ...) takes its names from data, so a name missing from
     # the literals proves nothing.

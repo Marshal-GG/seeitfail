@@ -559,9 +559,11 @@ def test_a_dart_test_is_the_commits_by_the_end_of_the_name_printed(runner):
         "00:01 +0 -2: test/refund_test.dart: refund recaps [E]\n"
         "00:01 +0 -3: test/refund_test.dart: refund caps (variant: web) [E]\n"
         "00:01 +0 -4: test/refund_test.dart: refund caps the payment [E]\n"
+        "00:01 +0 -5: test/refund_test.dart: refund caps (variant: Size(8.0, 6.0)) [E]\n"
     )
 
     assert trial.expected(runner, output, ["caps"]) == (
+        "refund caps (variant: Size(8.0, 6.0)) [E]",
         "refund caps (variant: web) [E]",
         "refund caps [E]",
     )

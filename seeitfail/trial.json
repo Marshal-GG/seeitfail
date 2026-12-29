@@ -92,7 +92,7 @@
     {
       "name": "flutter's variant of a test is another test",
       "file": "src/seeitfail/trial.py",
-      "old": "        title = _VARIANT.sub(\"\", _CLOCK.sub(\"\", text).removesuffix(\" [E]\"))",
+      "old": "        title = runners.VARIANT.sub(\"\", _CLOCK.sub(\"\", text).removesuffix(\" [E]\"))",
       "new": "        title = _CLOCK.sub(\"\", text).removesuffix(\" [E]\")",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_from_commit.py::test_a_dart_test_is_the_commits_by_the_end_of_the_name_printed"],
       "expect": ["FAILED tests/test_from_commit.py::test_a_dart_test_is_the_commits_by_the_end_of_the_name_printed"]

@@ -27,6 +27,11 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 - On Windows, the spec that `from-commit` prints can be sent to a file: it is
   UTF-8, as `--out` writes it. A spec in another encoding is refused by name,
   where it used to end in a Python error.
+- `check` no longer calls a Flutter mutation stale because its `expect` names
+  the variant a test ran for, as in `it closes (variant:
+  TargetPlatform.windows) [E]`. flutter test adds that to the name itself, so
+  no test file holds it. `from-commit` now also reads a variant that holds
+  brackets, such as `(variant: Size(800.0, 600.0))`.
 
 ## 2026.12.7 (2026-12-29)
 

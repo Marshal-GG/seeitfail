@@ -72,7 +72,6 @@ def attempt(
 # run: pytest's message, dart test's clock and counts, PHPUnit's number, and
 # the durations ``runners.without_durations`` does not know.
 _CLOCK = re.compile(r"^(?:\d+:)+\d+ \+\d+(?: ~\d+)?(?: -\d+)?: (?:.*?\.dart: )?")
-_VARIANT = re.compile(r" \(variant: [^()]*\)$")
 _CHANGING = {
     runners.PYTEST: re.compile(r" - .*"),
     runners.FLUTTER: _CLOCK,
@@ -133,7 +132,7 @@ def _named(runner: str, line: str, names: Sequence[str]) -> bool:
         return title in {name.strip() for name in names}
     if runner in (runners.DART, runners.FLUTTER):
         # The test's groups stand before its name, and flutter's variant of it after.
-        title = _VARIANT.sub("", _CLOCK.sub("", text).removesuffix(" [E]"))
+        title = runners.VARIANT.sub("", _CLOCK.sub("", text).removesuffix(" [E]"))
         return any(f" {title}".endswith(f" {name.strip()}") for name in names)
     if runner == runners.CARGO:
         # A name may be a module, or a test that runs once for each of its cases.

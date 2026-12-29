@@ -504,11 +504,18 @@ def dart_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
             return []
         declared |= names
     # The runner prints a test's groups before its own name, so a name that
-    # still exists ends with a declared one, or is the end of one.
+    # still exists ends with a declared one, or is the end of one.  flutter
+    # also prints the variant a test ran for, which is in no test file; a name
+    # that is declared as it stands is left whole.
     return [
         f'no test is named "{name}"'
         for name in expected
-        if not any(name.endswith(known) or known.endswith(name) for known in declared if known)
+        if not any(
+            title.endswith(known) or known.endswith(title)
+            for title in (name, VARIANT.sub("", name))
+            for known in declared
+            if known
+        )
     ]
 
 
@@ -1446,6 +1453,10 @@ _PYTEST_DEFINITION = (
     r"|class[ \t]+{name}\b[ \t]*(?:\[.*?\][ \t]*(?=[(:]))?(?P<bases>\([^)]*\w[^)]*\))?"
     r"|{name}[ \t]*=)"
 )
+
+# What flutter prints after the name of a test that runs once for each value of
+# its variant, such as a platform or a Size(800.0, 600.0).
+VARIANT = re.compile(r" \(variant: .*\)$")
 
 # A Dart string literal, and the name a test file gives a test: the first
 # argument of test(, testWidgets(, blocTest<...>( or testGoldens(, with

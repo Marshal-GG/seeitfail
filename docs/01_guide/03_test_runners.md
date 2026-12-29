@@ -66,6 +66,10 @@ expect: a refund needs approval [E]
   reporters print that line only when the test fails.
 - A test's groups are printed before its name. The end of the name is
   enough, such as `needs approval [E]`.
+- flutter test runs a test that has a `variant` once for each of its values,
+  and prints the value after the name. Name the one that must fail:
+  `it closes (variant: TargetPlatform.windows) [E]`. `check` looks for the
+  name without it, and does not check that the test still runs for that value.
 - A test file that does not load (`Failed to load`), because it does not
   compile for instance, is reported as a compile error, not a failing test.
 - With colour on (`--color`), dart test puts colour codes between a name and
