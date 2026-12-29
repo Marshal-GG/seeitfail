@@ -91,6 +91,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+      - run: npm ci
+        working-directory: examples/jest
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
       - run: dart pub get
         working-directory: examples/dart
@@ -101,7 +103,7 @@ jobs:
           working-directory: examples/rspec
       - name: Run every example
         run: |
-          for example in python go rust node dart rspec; do
+          for example in python go rust node jest dart rspec; do
             echo "::group::$example"
             seeitfail check --root "examples/$example"
             seeitfail run --root "examples/$example"
