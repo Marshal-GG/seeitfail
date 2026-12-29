@@ -21,6 +21,7 @@ NAMES = {
     runners.JEST: "Jest",
     runners.VITEST: "Vitest",
     runners.NODE: "node --test",
+    runners.BUN: "bun test",
     runners.GO: "go test",
     runners.CARGO: "cargo test",
     runners.RSPEC: "RSpec",
