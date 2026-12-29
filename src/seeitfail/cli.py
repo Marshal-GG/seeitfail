@@ -19,6 +19,7 @@ from seeitfail import (
     __version__,
     check,
     colour,
+    convert,
     find,
     from_commit,
     process,
@@ -257,6 +258,24 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     restore_command.set_defaults(handler=_restore)
+
+    convert_command = commands.add_parser(
+        "convert",
+        parents=[shared],
+        help="convert a spec between JSON and plain text",
+        description=(
+            "Convert a .json spec to .txt, or a .txt spec to .json.  Prints the result, "
+            "or writes it to --out without changing the original file."
+        ),
+    )
+    convert_command.add_argument("spec", type=pathlib.Path, metavar="SPEC", help="spec file to convert")
+    convert_command.add_argument(
+        "--out",
+        type=pathlib.Path,
+        metavar="FILE",
+        help="write the converted spec to FILE instead of printing it",
+    )
+    convert_command.set_defaults(handler=_convert)
     return parser
 
 
@@ -625,6 +644,20 @@ def _time(seconds: float) -> str:
     if seconds < 6000:
         return f"{seconds / 60:.0f} min"
     return f"{seconds / 3600:.1f} h"
+
+
+def _convert(args: argparse.Namespace) -> int:
+    source = args.spec
+    root = args.root.resolve() if args.root else None
+    if args.out is not None and args.out.resolve() == source.resolve():
+        raise UsageError(f"--out must be a different file from {source}")
+    _suffix, content = convert.convert_spec(source, root=root)
+    if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(content, encoding="utf-8", newline="")
+    else:
+        print(content, end="")
+    return 0
 
 
 def _restore(args: argparse.Namespace) -> int:
