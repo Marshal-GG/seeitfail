@@ -303,7 +303,10 @@ def _run(args: argparse.Namespace) -> int:
         print()
     every = [verdict for _, verdicts in results for verdict in verdicts]
     print(paint.count(_caught(every), _all_caught(every)))
-    return 0 if all(verdict.kind == run.CAUGHT for verdict in every) else 1
+    return 0 if all(
+        v.kind == run.CAUGHT or (v.kind == run.SKIP and v.detail.startswith("only for "))
+        for v in every
+    ) else 1
 
 
 def _tell_of_copies_left() -> None:
@@ -415,7 +418,8 @@ def _list(args: argparse.Namespace) -> int:
         if len(specs) > 1:
             print(_shown(one.path))
         for mutation in one.mutations:
-            print(("  " if len(specs) > 1 else "") + mutation.name)
+            suffix = f" [os: {', '.join(mutation.os)}]" if mutation.os else ""
+            print(("  " if len(specs) > 1 else "") + mutation.name + suffix)
     return 0
 
 

@@ -1,0 +1,11 @@
+about: Mutations with an os field are skipped on other operating systems.
+
+=== run skips mutation meant for another os
+file: src/seeitfail/run.py
+cmd: pytest tests/test_os.py -k skips_other_os
+expect: FAILED tests/test_os.py::test_run_skips_other_os_without_running
+--- old
+        if mutation.os and this_os not in mutation.os:
+--- new
+        if False:
+--- end
