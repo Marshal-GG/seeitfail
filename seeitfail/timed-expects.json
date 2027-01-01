@@ -36,6 +36,42 @@
       "expect": [
         "FAILED tests/test_check.py::test_timed_expects_only_reports_duration_shapes"
       ]
+    },
+    {
+      "name": "a dotnet duration in seconds is not reported",
+      "file": "src/seeitfail/runners.py",
+      "old": " m?s\\]",
+      "new": " ms\\]",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ]
+    },
+    {
+      "name": "a Swift duration with an issue count is not reported",
+      "file": "src/seeitfail/runners.py",
+      "old": "(?: with \\d+ issues?)?\\.",
+      "new": "\\.",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ]
     }
   ]
 }
