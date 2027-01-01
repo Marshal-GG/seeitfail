@@ -51,6 +51,7 @@ DEFAULT_REPORTS: dict[str, str] = {
 # Node's test runner marks a failing test's line with one of these.
 FAILURE_MARKERS = ("not ok", "✖")
 
+_CARGO_TERSE = re.compile(r"(?P<path>\S+) --- FAILED")
 _SWIFT_XCTEST_FAILURE = re.compile(r"^\s*Test Case '.+' failed \([^)]+\)\.$")
 _SWIFT_TESTING_FAILURE = re.compile(r"^\s*✘ Test .+ failed after .+\.$")
 _PHPUNIT_FAILURE = re.compile(
@@ -80,7 +81,10 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     ),
     JEST: lambda line: line.lstrip().startswith("● ") and "Test suite failed to run" not in line,
     VITEST: lambda line: line.lstrip().startswith("FAIL ") and " > " in line,
-    CARGO: lambda line: line.lstrip().startswith("test ") and line.rstrip().endswith(" ... FAILED"),
+    CARGO: lambda line: (
+        (line.lstrip().startswith("test ") and line.rstrip().endswith(" ... FAILED"))
+        or _CARGO_TERSE.fullmatch(line.strip()) is not None
+    ),
     RSPEC: lambda line: line.lstrip().startswith("rspec ") and " # " in line,
     DOTNET: lambda line: re.match(r"^\s*Failed .+ \[[^\]]+\]$", line) is not None,
     SWIFT: lambda line: (
@@ -635,7 +639,10 @@ def cargo_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     expected = [
         match["path"].split("::")
         for text in mutation.expect
-        if (match := _CARGO_FAILED_TEST.fullmatch(text.strip()))
+        if (
+            match := _CARGO_FAILED_TEST.fullmatch(text.strip())
+            or _CARGO_TERSE.fullmatch(text.strip())
+        )
     ]
     if not expected:
         return []

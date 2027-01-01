@@ -323,6 +323,12 @@ def _cargo_package(root: pathlib.Path) -> None:
     )
 
 
+def test_cargo_terse_failure_names_are_checked(tmp_path):
+    _cargo_package(tmp_path)
+    expected = _cargo("tests::refund_needs_approval --- FAILED", "tests::gone --- FAILED")
+    assert runners.cargo_stale_names(expected, tmp_path) == ['no test is named "gone"']
+
+
 def test_cargo_stale_names_check_unit_and_integration_tests(tmp_path):
     _cargo_package(tmp_path)
     assert (

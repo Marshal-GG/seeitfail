@@ -77,6 +77,11 @@ def test_a_failure_is_expected_without_what_changes_from_run_to_run(runner, outp
     assert runners.missing_expectations(expected, output) == []
 
 
+def test_cargo_terse_failures_keep_only_the_requested_path():
+    output = "tests::caps --- FAILED\ntests::caps_more --- FAILED\n"
+    assert trial.expected(runners.CARGO, output, ["tests::caps"]) == ("tests::caps --- FAILED",)
+
+
 def test_a_text_the_output_does_not_show_word_for_word_is_not_expected():
     # Without its duration, this name is nowhere in the output.
     assert trial.expected(runners.CARGO, "test takes (0.5s) at most ... FAILED\n", ()) == ()
