@@ -87,6 +87,8 @@ expect: --- FAIL: TestRefundNeedsApproval
 - `check` makes sure each expected test exists in the packages the command
   runs, and that a `-run` pattern matches at least one test. A pattern that
   matches nothing runs nothing, and go test then reports `ok`.
+  In `go test -run '.*Refund' ./billing`, only `./billing` is a package.
+  A pattern after `-run`, `-skip`, `-bench`, `-fuzz` or `-list` can start with a dot.
 
 ## node --test
 
