@@ -1380,7 +1380,7 @@ _PYTEST_ID = re.compile(
 )
 _PYTEST_DEFINITION = (
     r"^[ \t]*(?:(?:async[ \t]+)?def[ \t]+{name}\b"
-    r"|class[ \t]+{name}[ \t]*(?P<bases>\([^)]*\w[^)]*\))?"
+    r"|class[ \t]+{name}\b[ \t]*(?P<bases>\([^)]*\w[^)]*\))?"
     r"|{name}[ \t]*=)"
 )
 
