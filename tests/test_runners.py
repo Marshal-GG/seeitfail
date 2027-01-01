@@ -604,6 +604,22 @@ def test_unittest_failure_lines_exclude_loader_placeholders_and_summaries():
     assert runners.failing_tests("unittest", output) == [failure, error]
 
 
+def test_unittest_class_and_module_fixture_errors_are_not_test_failures():
+    error = "ERROR: test_fault (test_demo.Case.test_fault)"
+    similar = "ERROR: setUpClass_example (test_demo.Case.setUpClass_example)"
+    output = "\n".join(
+        [
+            "ERROR: setUpClass (test_demo.Case)",
+            "ERROR: tearDownClass (test_demo.Case)",
+            error,
+            "ERROR: setUpModule (test_demo)",
+            "ERROR: tearDownModule (test_demo)",
+            similar,
+        ]
+    )
+    assert runners.failing_tests("unittest", output) == [error, similar]
+
+
 def test_unittest_module_import_errors_are_not_test_failures():
     output = (
         "ERROR: tests.broken (unittest.loader._FailedTest.tests.broken)\n"

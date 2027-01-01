@@ -39,6 +39,8 @@ expect: FAIL: test_needs_approval
 - Use `FAIL: <test method>` for an assertion failure, or `ERROR: <test method>`
   for an unexpected exception in a test. The summary (`FAILED (failures=1)`)
   is not a test name.
+- Errors in `setUpClass`, `tearDownClass`, `setUpModule` and `tearDownModule`
+  are not listed as failing tests. These hooks run outside individual tests.
 - When unittest cannot import a test module, seeitfail treats it as a compile
   error rather than crediting the loader's placeholder as a test failure.
 - `check` reads the test modules the command names, so an expected method
