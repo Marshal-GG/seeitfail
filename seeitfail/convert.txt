@@ -1,0 +1,15 @@
+about: Convert refuses markers inside old or new text when writing plain text.
+
+=== convert refuses marker line in old or new text
+file: src/seeitfail/convert.py
+cmd: pytest tests/test_convert.py -k marker
+expect: FAILED tests/test_convert.py::test_refuses_marker_in_old_or_new
+--- old
+            for line in value.splitlines():
+                if line.rstrip() in _MARKERS:
+                    raise SpecError(
+--- new
+            for line in value.splitlines():
+                if False:
+                    raise SpecError(
+--- end

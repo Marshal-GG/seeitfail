@@ -110,6 +110,23 @@ The first mutation above, in JSON:
 
   is written as `"raise ValueError(\"no refund\\n\")"`.
 
+## Converting between JSON and plain text
+
+`seeitfail convert SPEC` converts a `.json` spec to plain text or a `.txt`
+spec to JSON, and prints the result without touching the original file:
+
+```sh
+seeitfail convert seeitfail/refunds.json
+seeitfail convert seeitfail/refunds.json --out seeitfail/refunds.txt
+```
+
+A command stored as a list becomes `cmd:`, and a shell string becomes
+`shell:`. Before printing or writing anything, the converted spec is read
+back to confirm it matches the original. If a JSON spec holds something plain
+text cannot represent (such as a `--- end` line inside `old` or `new`, or a
+line break inside a single-line field), the command refuses and names the
+mutation and field.
+
 ## Where paths start
 
 `root` starts at the project root, and `file` and `cwd` start at `root`. The
