@@ -72,7 +72,9 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     # A subtest's line begins SUBFAILED, or SUBFAIL, with what sets it apart after it.
     PYTEST: lambda line: re.match(r"(?:FAILED|ERROR|SUBFAIL(?:ED)?\b.*?) \S", line) is not None,
     UNITTEST: lambda line: (
-        line.startswith(("FAIL: ", "ERROR: ")) and "(unittest.loader._FailedTest" not in line
+        line.startswith(("FAIL: ", "ERROR: "))
+        and "(unittest.loader._FailedTest" not in line
+        and not re.match(r"ERROR: (?:setUp|tearDown)(?:Class|Module) \(", line)
     ),
     GO: lambda line: line.lstrip().startswith("--- FAIL:"),
     NODE: lambda line: (

@@ -250,10 +250,18 @@
       "expect": ["FAILED tests/test_runners.py::test_unittest_module_command[python-unittest]"]
     },
     {
+      "name": "a unittest fixture error is mistaken for a failing test",
+      "file": "src/seeitfail/runners.py",
+      "old": "        and not re.match(r\"ERROR: (?:setUp|tearDown)(?:Class|Module) \\(\", line)",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_unittest_class_and_module_fixture_errors_are_not_test_failures"]
+    },
+    {
       "name": "unittest loader placeholder is mistaken for a real test failure",
       "file": "src/seeitfail/runners.py",
-      "old": "    UNITTEST: lambda line: (\n        line.startswith((\"FAIL: \", \"ERROR: \")) and \"(unittest.loader._FailedTest\" not in line\n    ),",
-      "new": "    UNITTEST: lambda line: line.startswith((\"FAIL: \", \"ERROR: \")),",
+      "old": "        and \"(unittest.loader._FailedTest\" not in line",
+      "new": "",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_unittest_failure_lines_exclude_loader_placeholders_and_summaries"]
     },
