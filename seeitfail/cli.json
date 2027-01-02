@@ -34,6 +34,14 @@
       "expect": ["FAILED tests/test_check.py::test_check_finds_a_stale_anchor_and_runs_nothing"]
     },
     {
+      "name": "a cwd that is not a folder is not stale",
+      "file": "src/seeitfail/check.py",
+      "old": "    if mutation.cwd and not (root / mutation.cwd).is_dir():",
+      "new": "    if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_missing_or_non_folder_cwd_is_stale"]
+    },
+    {
       "name": "find passes while an anchor no longer applies",
       "file": "src/seeitfail/cli.py",
       "old": "    return 1 if any(item.line is None for item in found) else 0",

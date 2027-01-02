@@ -31,6 +31,23 @@ def test_a_missing_file_is_stale(tmp_path):
     assert check.problems(mutation(file="gone.txt"), tmp_path) == ["file not found: gone.txt"]
 
 
+def test_a_missing_or_non_folder_cwd_is_stale(tmp_path):
+    (tmp_path / "code.txt").write_text("old", encoding="utf-8")
+    (tmp_path / "backend").mkdir()
+    assert (
+        check.problems(mutation(file="code.txt", old="old", new="new", cwd="backend"), tmp_path)
+        == []
+    )
+    assert (
+        check.problems(mutation(file="code.txt", old="old", new="new", cwd="missing"), tmp_path)
+        == ["no folder missing"]
+    )
+    (tmp_path / "not_a_folder").write_text("hi", encoding="utf-8")
+    assert check.problems(
+        mutation(file="code.txt", old="old", new="new", cwd="not_a_folder"), tmp_path
+    ) == ["no folder not_a_folder"]
+
+
 def _flutter(*expect: str):
     return mutation(
         "x",

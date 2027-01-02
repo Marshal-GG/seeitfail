@@ -18,6 +18,8 @@ def problems(mutation: Mutation, root: pathlib.Path) -> list[str]:
     path = root / mutation.file
     if not path.is_file():
         return [f"file not found: {mutation.file}"]
+    if mutation.cwd and not (root / mutation.cwd).is_dir():
+        return [f"no folder {mutation.cwd}"]
     _, why = edit.mutated(path.read_bytes(), mutation.old, mutation.new, mutation.file)
     if why:
         return [why]
