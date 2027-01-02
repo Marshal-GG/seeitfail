@@ -18,6 +18,24 @@
       "expect": ["FAILED tests/test_run.py::test_a_report_survives_output_its_console_cannot_show"]
     },
     {
+      "name": "run does not write the GitHub step summary",
+      "file": "src/seeitfail/cli.py",
+      "old": "    _append_step_summary(results)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_cli.py::test_run_appends_github_step_summary"
+      ],
+      "expect": [
+        "FAILED tests/test_cli.py::test_run_appends_github_step_summary"
+      ]
+    },
+    {
       "name": "check passes whatever is stale",
       "file": "src/seeitfail/cli.py",
       "old": "    return 0 if up_to_date == total else 1",

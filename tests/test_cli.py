@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import html
+
 import pytest
 
-from seeitfail import __version__, cli
+from seeitfail import __version__, cli, run
+from seeitfail.spec import Spec
 
 from support import guarded, mutation, write_spec
 
@@ -22,6 +25,82 @@ def test_several_specs_are_run_and_summed_up(tmp_path, capsys):
     assert "a.json  1 of 1 caught" in out
     assert "b.json  0 of 1 caught\n    MISSED other" in out
     assert out.rstrip().endswith("1 of 2 caught")
+
+
+def test_run_appends_github_step_summary(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    root = guarded(tmp_path)
+    caught = write_spec(root / "a.json", mutation("limit"))
+    missed = write_spec(root / "b.json", mutation("other", "other = 1", "other = 2"))
+    summary = root / "summary.md"
+    summary.write_text("Previous summary", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setenv("FORCE_COLOR", "1")
+
+    assert cli.main(["run", str(caught), str(missed), "--root", str(root)]) == 1
+    text = summary.read_text(encoding="utf-8")
+    assert text.startswith("Previous summary\n\n")
+    assert "| Spec | Mutation | Verdict | Reason |" in text
+    assert "| b&#46;json | other | MISSED |  |" in text
+    assert "a&#46;json" not in text
+    assert "\x1b" not in text
+    assert text.rstrip().endswith("1 of 2 caught")
+    assert "1 of 2 caught" in capsys.readouterr().out
+
+
+def test_caught_run_writes_only_the_count_and_check_does_not_append(tmp_path, monkeypatch):
+    root = guarded(tmp_path)
+    path = write_spec(root / "caught.json", mutation("limit"))
+    summary = root / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+
+    assert cli.main(["run", str(path), "--root", str(root)]) == 0
+    text = summary.read_text(encoding="utf-8")
+    assert text.strip() == "1 of 1 caught"
+    assert cli.main(["check", str(path), "--root", str(root)]) == 0
+    assert summary.read_text(encoding="utf-8") == text
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY")
+    assert cli.main(["run", str(path), "--root", str(root)]) == 0
+    assert summary.read_text(encoding="utf-8") == text
+
+
+def test_step_summary_keeps_names_and_reasons_in_their_cells(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    one = Spec(tmp_path / "spec name.json", tmp_path, ())
+    name = "a | `b` <tag> [label](url)"
+    reason = "first\nsecond | `code` <x> & \x1b[31m"
+    results = [
+        (
+            one,
+            [
+                run.Verdict(run.CAUGHT, "caught"),
+                run.Verdict(run.WRONG_REASON, name, reason),
+                run.Verdict(run.SKIP, "for Windows", "for another system", elsewhere=True),
+            ],
+        )
+    ]
+    text = cli._run_summary(results)
+    lines = text.strip().splitlines()
+    row = lines[2]
+    assert row.count("|") == 5
+    assert [html.unescape(cell.strip()) for cell in row.split("|")[1:-1]] == [
+        "spec name.json",
+        name,
+        run.WRONG_REASON,
+        "first second | `code` <x> &  [31m",
+    ]
+    assert "`" not in row and "<" not in row and "\x1b" not in row
+    assert "caught | CAUGHT" not in text
+    assert lines[-1] == "1 of 2 caught, 1 for another system"
+
+
+def test_unwritable_step_summary_does_not_change_run_result(tmp_path, monkeypatch, capsys):
+    root = guarded(tmp_path)
+    path = write_spec(root / "caught.json", mutation("limit"))
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(root))
+
+    assert cli.main(["run", str(path), "--root", str(root)]) == 0
+    assert "cannot write GitHub step summary" in capsys.readouterr().err
 
 
 def test_run_colours_its_verdicts_when_asked(tmp_path, capsys, monkeypatch):
