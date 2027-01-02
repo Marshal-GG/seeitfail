@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pathlib
 
+import pytest
+
 from seeitfail import check, cli, runners
 
 from support import GUARD, guarded, mutation, python, write_spec
@@ -135,6 +137,32 @@ def test_go_patterns_starting_with_a_dot_are_not_packages(tmp_path):
     ]
     missing = mutation(cmd=("go", "test", "-run", ".*", "./missing"))
     assert runners.go_stale_names(missing, tmp_path) == ["no package missing"]
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "go test --run .*Now ./pkg",
+        "go test -coverprofile ./cover.out ./pkg",
+        "go test -o ./bin/pkg.test ./pkg",
+        "go test -exec ./wrapper ./pkg",
+        "go test ./pkg -args ./data",
+    ],
+)
+def test_what_a_go_flag_takes_is_not_a_package(tmp_path, cmd):
+    _go_package(tmp_path)
+    assert runners.go_stale_names(mutation(cmd=cmd), tmp_path) == []
+    gone = mutation(cmd=cmd, expect=("--- FAIL: TestThen",))
+    assert runners.go_stale_names(gone, tmp_path) == ['no test is named "TestThen"']
+
+
+@pytest.mark.parametrize("cmd", ["go test -C ./pkg -run .*Now .", "go -C ./pkg test -run .*Now ."])
+def test_go_test_reads_its_packages_from_the_folder_it_changes_to(tmp_path, cmd):
+    _go_package(tmp_path)
+    (tmp_path / "x_test.go").write_text("package x\n\nfunc TestThen(t *testing.T) {}\n")
+    assert runners.go_stale_names(mutation(cmd=cmd), tmp_path) == []
+    gone = mutation(cmd=cmd, expect=("--- FAIL: TestThen",))
+    assert runners.go_stale_names(gone, tmp_path) == ['no test is named "TestThen"']
 
 
 def test_a_go_mutation_naming_a_renamed_test_is_stale(tmp_path):

@@ -484,6 +484,17 @@ def dart_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     ]
 
 
+# The flags of go test that take the word after them as their value.  A pattern such as .*, or
+# a file such as ./cover.out, starts with a dot just as a package does.
+_GO_TAKES_A_VALUE = re.compile(
+    r"--?(?:run|skip|bench|fuzz|list|(?:bench|fuzz|fuzzminimize)time|timeout|count|cpu|parallel"
+    r"|shuffle|vet|exec|o|outputdir|trace|cover(?:mode|pkg|profile)"
+    r"|(?:block|cpu|mem|mutex)profile(?:rate|fraction)?"
+    r"|p|tags|mod|modfile|overlay|pgo|pkgdir|toolexec|buildmode|compiler|installsuffix"
+    r"|(?:asm|gc|gccgo|ld)flags)"
+)
+
+
 def go_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     """What a ``go test`` mutation names that no test in its packages is called.
 
@@ -496,14 +507,18 @@ def go_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
         return []
     found = words(mutation.cmd)
     cwd = _cwd(mutation, root, found)
-    go = _index(found, "go")
-    if found[go + 1 : go + 2] == ["-C"] and len(found) > go + 2:
-        cwd = cwd / found[go + 2]
+    go, test = _index(found, "go"), _index(found, "test")
+    for flag in (go + 1, test + 1):
+        if found[flag : flag + 1] == ["-C"] and flag + 1 < len(found):
+            cwd = cwd / found[flag + 1]
+            test = max(test, flag + 1)
     packages = []
-    args = iter(found[_index(found, "test") + 1 :])
+    args = iter(found[test + 1 :])
     for word in args:
-        if word in ("-run", "-skip", "-bench", "-fuzz", "-list"):
-            next(args, None)  # A pattern such as .* starts with a dot too.
+        if word in ("-args", "--args"):
+            break  # The rest is for the tests themselves.
+        if _GO_TAKES_A_VALUE.fullmatch(word):
+            next(args, None)
         elif word.startswith("."):
             packages.append(word)
     folders: list[pathlib.Path] = []

@@ -60,10 +60,26 @@
     {
       "name": "a go test pattern is read as a package",
       "file": "src/seeitfail/runners.py",
-      "old": "        if word in (\"-run\", \"-skip\", \"-bench\", \"-fuzz\", \"-list\"):",
+      "old": "        if _GO_TAKES_A_VALUE.fullmatch(word):",
       "new": "        if False:",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
       "expect": ["FAILED tests/test_check.py::test_go_patterns_starting_with_a_dot_are_not_packages"]
+    },
+    {
+      "name": "what go test hands on to the tests is read as a package",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if word in (\"-args\", \"--args\"):\n            break",
+      "new": "        if word in (\"-args\", \"--args\"):\n            continue",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_what_a_go_flag_takes_is_not_a_package[go test ./pkg -args ./data]"]
+    },
+    {
+      "name": "the folder go test -C changes to is not followed",
+      "file": "src/seeitfail/runners.py",
+      "old": "    for flag in (go + 1, test + 1):",
+      "new": "    for flag in (go + 1,):",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_go_test_reads_its_packages_from_the_folder_it_changes_to[go test -C ./pkg -run .*Now .]"]
     },
     {
       "name": "a go -run pattern that matches nothing is not noticed",
