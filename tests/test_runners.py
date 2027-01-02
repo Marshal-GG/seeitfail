@@ -530,6 +530,16 @@ def test_cargo_failure_lines_match_individual_failed_tests():
     ]
 
 
+def test_cargo_terse_failure_lines_keep_the_test_name():
+    terse = "tests::refund_needs_approval --- FAILED"
+    pretty = "test src/lib.rs - refund (line 2) ... FAILED"
+    output = "\n".join(
+        [terse, pretty, "test result: FAILED. 0 passed; 2 failed", "--- FAILED", "note --- FAILED!"]
+    )
+    assert runners.failing_tests(runners.CARGO, output) == [terse, pretty]
+    assert runners.printed_by(terse) == runners.CARGO
+
+
 def test_rspec_failure_lines_match_failed_examples():
     output = "\n".join(
         [

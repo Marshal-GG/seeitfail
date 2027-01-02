@@ -173,6 +173,7 @@ expect: test tests::refund_needs_approval ... FAILED
 ```
 
 - `cargo test` prints `test <path> ... FAILED` for each failing test.
+  With `cargo test --quiet`, use `expect: <path> --- FAILED` instead.
 - A crate that does not compile (`error: could not compile`) is reported as a
   compile error, not a failing test.
 - `check` reads the crate's `src/` and `tests/` to verify that each expected

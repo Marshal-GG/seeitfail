@@ -137,7 +137,10 @@ def _named(runner: str, line: str, names: Sequence[str]) -> bool:
         return any(f" {title}".endswith(f" {name.strip()}") for name in names)
     if runner == runners.CARGO:
         # A name may be a module, or a test that runs once for each of its cases.
-        path = text.removeprefix("test ").removesuffix(" ... FAILED")
+        if text.endswith(" --- FAILED"):
+            path = text.removesuffix(" --- FAILED")
+        else:
+            path = text.removeprefix("test ").removesuffix(" ... FAILED")
         return any(f"{path}::".startswith(f"{name}::") for name in names)
     return any(name in text for name in names)
 
