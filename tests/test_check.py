@@ -386,6 +386,7 @@ def test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale(tmp_path):
         "async def test_async_limit():\n    pass\n\n"
         "class TestGroup:\n    def test_inside(self):\n        pass\n\n"
         "class TestInherits(Base):\n    pass\n\n"
+        "class TestGeneric[T: Row[int]](Base[T]):\n    pass\n\n"
         "test_made = make_test()\n",
         encoding="utf-8",
     )
@@ -395,6 +396,7 @@ def test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale(tmp_path):
         "FAILED tests/test_limits.py::test_async_limit",
         "FAILED tests/test_limits.py::TestGroup::test_inside",
         "FAILED tests/test_limits.py::TestInherits::test_from_the_base",
+        "FAILED tests/test_limits.py::TestGeneric::test_from_the_base",
         "FAILED tests/test_limits.py::test_made",
         "ERROR tests/test_limits.py",
         "AssertionError: 4 != 3",

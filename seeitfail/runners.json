@@ -82,6 +82,14 @@
       "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]
     },
     {
+      "name": "a pytest test that a generic class inherits is called gone",
+      "file": "src/seeitfail/runners.py",
+      "old": "(?:\\[.*?\\][ \\t]*(?=[(:]))?",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]
+    },
+    {
       "name": "a pytest test inherited from a base class is called gone",
       "file": "src/seeitfail/runners.py",
       "old": "            if has_bases:",

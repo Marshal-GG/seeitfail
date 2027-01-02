@@ -1380,7 +1380,8 @@ _PYTEST_ID = re.compile(
 )
 _PYTEST_DEFINITION = (
     r"^[ \t]*(?:(?:async[ \t]+)?def[ \t]+{name}\b"
-    r"|class[ \t]+{name}\b[ \t]*(?P<bases>\([^)]*\w[^)]*\))?"
+    # A generic class names its type parameters before its bases: ``class TestCart[T](Shared)``.
+    r"|class[ \t]+{name}\b[ \t]*(?:\[.*?\][ \t]*(?=[(:]))?(?P<bases>\([^)]*\w[^)]*\))?"
     r"|{name}[ \t]*=)"
 )
 

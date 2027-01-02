@@ -26,9 +26,8 @@ expect: FAILED tests/test_refunds.py::test_refund_needs_approval
 - A file that fails to import (`ERROR collecting`), or a `conftest.py` that
   does, is reported as a compile error, not a failing test.
 - `check` makes sure the expected file exists, and that it still defines each
-  test and class named. Renaming `TestCart` to `TestCartNew` makes an expect
-  naming `TestCart` stale even if the test method keeps its name. A class with
-  base classes may inherit its tests, so names after it are not checked.
+  test and class named. A class with base classes may inherit its tests, so
+  names after it are not checked.
 
 ## python -m unittest
 
