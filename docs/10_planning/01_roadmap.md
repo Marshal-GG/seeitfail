@@ -9,6 +9,3 @@ Ideas for what comes next, roughly in order. None of them is promised.
   ([#16](https://github.com/Marshal-GG/seeitfail/issues/16)), Maven
   ([#27](https://github.com/Marshal-GG/seeitfail/issues/27)) and PHPUnit
   ([#46](https://github.com/Marshal-GG/seeitfail/issues/46)).
-- **Mutations for one operating system.** A field that runs a mutation only
-  on Windows, Linux or macOS, for guards that exist on one of them.
-- **Converting a spec** from JSON to plain text, and back.

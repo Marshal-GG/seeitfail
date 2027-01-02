@@ -123,6 +123,7 @@ seeitfail find FILE         # list the mutations that depend on a file
 seeitfail suggest --cmd CMD # break the lines you changed, and list what no test notices
 seeitfail from-commit SHA   # write the spec that keeps a bug fix guarded, from its commit
 seeitfail restore           # put back the files a run that was killed left changed
+seeitfail convert SPEC      # print a spec in the other format, JSON or plain text
 ```
 
 Without a SPEC, seeitfail reads every spec (`.txt` or `.json`) in the `seeitfail` folder at the
@@ -181,7 +182,8 @@ takes exactly as long would match.
 
 The [docs](https://github.com/Marshal-GG/seeitfail/blob/main/docs/README.md) cover writing specs, each verdict, each test runner, running seeitfail in
 CI, and how it compares with mutation testing tools. The [examples](https://github.com/Marshal-GG/seeitfail/blob/main/examples/README.md) folder has a
-small working project for pytest, go test, cargo test, node --test, dart test and RSpec.
+small working project for pytest, go test, cargo test, node --test, dart test, RSpec and
+dotnet test.
 
 ## Licence
 

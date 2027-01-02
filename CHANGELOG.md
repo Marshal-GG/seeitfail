@@ -4,6 +4,25 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- `seeitfail convert SPEC` prints a JSON spec in plain text, or a plain-text
+  spec in JSON; `--out` writes it to a new file. What it writes is read back
+  first, and must say exactly what the first spec does.
+- A mutation can be for Windows, Linux or macOS only, with the field `os`. On
+  any other system `seeitfail run` leaves it out, and passes without it.
+- `cargo test --quiet` names the tests that failed, and `check` finds an
+  expected one that is gone.
+- An error in unittest's `setUpClass`, `setUpModule` and the like no longer
+  counts as a failing test. Neither does its summary, `FAILED (errors=1)`,
+  behind another command such as `make test`.
+- `check` compares the whole name of a pytest class: it used to find
+  `TestCart` when only `TestCartNew` was left.
+- `check` no longer takes what a `go test` flag is given, such as the pattern
+  in `-run '.*Refund'`, for a package that does not exist.
+- `check` reports an `expect` that holds a duration of `dotnet test` in
+  seconds or minutes, or one of Swift Testing with its number of issues.
+- A spec that is not UTF-8 text is refused by name, where it used to end in a
+  Python error.
+
 ## 2026.12.7 (2026-12-29)
 
 - A skill for coding agents, in `plugin/skills/seeitfail`: it teaches an
