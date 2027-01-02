@@ -9,7 +9,8 @@ notice it. `seeitfail run` goes through them like this.
 ## A run, step by step
 
 1. **Every spec is read and checked first.** A mistake in any of them, such as a
-   misspelt field, stops the run before anything changes.
+   misspelt field, stops the run before anything changes. A mutation that is
+   only for another system is left out.
 2. **Each command runs once with nothing changed.** It must pass. A command
    that already fails would make every mutation look caught, so its mutations
    are skipped instead.

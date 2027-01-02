@@ -16,12 +16,10 @@ import os
 import pathlib
 import re
 import shlex
-import sys
 from dataclasses import dataclass
 from typing import NoReturn
 
 FORMAT = 1
-OPERATING_SYSTEMS = ("windows", "linux", "macos")
 DEFAULT_FOLDER = "seeitfail"
 SPEC_SUFFIXES = (".txt", ".json")
 
@@ -37,6 +35,9 @@ _TEXT_SPEC_FIELDS = ("format", "about", "root", "junit")
 _TEXT_MUTATION_FIELDS = ("file", "cmd", "shell", "expect", "cwd", "timeout", "junit", "note", "os")
 _TEXT_FIELD = re.compile(r"([a-z]+):(.*)")
 
+# The systems a mutation can be for, as a spec writes them, and as a person does.
+SYSTEMS = {"windows": "Windows", "linux": "Linux", "macos": "macOS"}
+
 
 class SpecError(ValueError):
     """A spec that cannot be used at all, as opposed to a mutation that is not caught."""
@@ -47,7 +48,8 @@ class Mutation:
     """One deliberate break: replace ``old`` with ``new`` in ``file``, then run ``cmd``.
 
     ``file`` and ``cwd`` are relative to the spec's root.  A string ``cmd``
-    runs in the system shell; a tuple runs directly.
+    runs in the system shell; a tuple runs directly.  ``os`` names the
+    systems it is for, of ``SYSTEMS``; when empty, it is for all of them.
     """
 
     name: str
@@ -279,7 +281,7 @@ def _parse_text(path: pathlib.Path, text: str) -> dict:
             target.setdefault("expect", []).append(value)
             continue
         if key == "os":
-            target.setdefault("os", []).extend(re.split(r"[,\s]+", value.strip()) if value.strip() else [])
+            target.setdefault("os", []).extend(re.findall(r"[^\s,]+", value))
             continue
         if key in ("cmd", "shell"):
             if "cmd" in target:
@@ -370,6 +372,17 @@ def _timeout(path: pathlib.Path, owner: str, timeout: object) -> float | None:
     return float(timeout)
 
 
+def _os(path: pathlib.Path, owner: str, value: object) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    names = [value] if isinstance(value, str) else value
+    if isinstance(names, list) and names and all(isinstance(name, str) for name in names):
+        chosen = tuple(dict.fromkeys(name.strip().lower() for name in names))
+        if SYSTEMS.keys() >= set(chosen):
+            return chosen
+    raise SpecError(f'{path}: "os" in {owner} must be one or more of {", ".join(SYSTEMS)}')
+
+
 def _no_unknown_fields(
     path: pathlib.Path, data: dict, allowed: tuple[str, ...], owner: str
 ) -> None:
@@ -379,30 +392,3 @@ def _no_unknown_fields(
                 f'{path}: {owner} has a field "{key}" that seeitfail does not know; '
                 f"the fields it reads are: {', '.join(allowed)}"
             )
-
-
-def current_os() -> str:
-    """The current operating system name used by the mutation ``os`` field."""
-    if sys.platform.startswith("win") or sys.platform == "cygwin":
-        return "windows"
-    if sys.platform == "darwin":
-        return "macos"
-    return "linux"
-
-
-def _os(path: pathlib.Path, owner: str, value: object) -> tuple[str, ...]:
-    if value is None:
-        return ()
-    raw = [value] if isinstance(value, str) else value
-    if not isinstance(raw, list) or not raw or not all(isinstance(x, str) for x in raw):
-        raise SpecError(
-            f'{path}: "os" in {owner} must name one or more of: {", ".join(OPERATING_SYSTEMS)}'
-        )
-    chosen = tuple(dict.fromkeys(x.strip().lower() for x in raw))
-    bad = [x for x in chosen if x not in OPERATING_SYSTEMS]
-    if bad:
-        raise SpecError(
-            f'{path}: "os" in {owner} has unknown system {", ".join(repr(b) for b in bad)}; '
-            f'allowed: {", ".join(OPERATING_SYSTEMS)}'
-        )
-    return chosen

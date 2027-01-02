@@ -303,10 +303,7 @@ def _run(args: argparse.Namespace) -> int:
         print()
     every = [verdict for _, verdicts in results for verdict in verdicts]
     print(paint.count(_caught(every), _all_caught(every)))
-    return 0 if all(
-        v.kind == run.CAUGHT or (v.kind == run.SKIP and v.detail.startswith("only for "))
-        for v in every
-    ) else 1
+    return 0 if _all_caught(every) else 1
 
 
 def _tell_of_copies_left() -> None:
@@ -666,13 +663,15 @@ def _lines(text: str) -> tuple[int, int]:
 
 
 def _caught(verdicts: list[run.Verdict]) -> str:
-    counted = [verdict for verdict in verdicts if verdict.kind != run.UNRESTORED]
+    here = [verdict for verdict in verdicts if not verdict.elsewhere]
+    counted = [verdict for verdict in here if verdict.kind != run.UNRESTORED]
     caught = sum(verdict.kind == run.CAUGHT for verdict in counted)
-    return f"{caught} of {len(counted)} caught"
+    left = len(verdicts) - len(here)
+    return f"{caught} of {len(counted)} caught" + (f", {left} for another system" if left else "")
 
 
 def _all_caught(verdicts: list[run.Verdict]) -> bool:
-    return all(verdict.kind == run.CAUGHT for verdict in verdicts)
+    return all(verdict.kind == run.CAUGHT or verdict.elsewhere for verdict in verdicts)
 
 
 def _count(number: int, noun: str) -> str:

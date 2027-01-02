@@ -4,7 +4,7 @@
     {
       "name": "run passes whatever was missed",
       "file": "src/seeitfail/cli.py",
-      "old": "    return 0 if all(verdict.kind == run.CAUGHT for verdict in every) else 1",
+      "old": "    return 0 if _all_caught(every) else 1",
       "new": "    return 0",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
       "expect": ["FAILED tests/test_run.py::test_the_exit_status_is_a_pass_only_when_everything_was_caught"]

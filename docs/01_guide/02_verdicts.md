@@ -58,7 +58,8 @@ Nothing was proved, for the reason given:
 | Still running after the time limit | The change made the test hang. A hang is not a failure: make the test fail fast instead, for example with a timeout inside the test. |
 | No JUnit report was written | The command failed before running any test, for example while building. |
 
-A SKIP counts against the run: the exit status is 1.
+A SKIP counts against the run: the exit status is 1. The one exception is a
+mutation [for another system](01_writing_specs.md#a-mutation-for-one-system).
 
 ## UNRESTORED
 

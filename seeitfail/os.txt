@@ -1,11 +1,61 @@
-about: Mutations with an os field are skipped on other operating systems.
+about: A mutation that is for other systems only is left out on this one, and the run says so.
 
 === run skips mutation meant for another os
 file: src/seeitfail/run.py
-cmd: pytest tests/test_os.py -k skips_other_os
+cmd: python -m pytest -q -p no:cacheprovider tests/test_os.py
 expect: FAILED tests/test_os.py::test_run_skips_other_os_without_running
 --- old
-        if mutation.os and this_os not in mutation.os:
+        if mutation.os and here not in mutation.os:
 --- new
         if False:
+--- end
+
+=== a mutation for another system fails the run
+file: src/seeitfail/cli.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_os.py
+expect: FAILED tests/test_os.py::test_a_mutation_for_another_system_does_not_fail_the_run
+--- old
+verdict.kind == run.CAUGHT or verdict.elsewhere for verdict in verdicts
+--- new
+verdict.kind == run.CAUGHT for verdict in verdicts
+--- end
+
+=== a mutation that proved nothing passes as one for another system
+file: src/seeitfail/cli.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_os.py
+expect: FAILED tests/test_os.py::test_a_mutation_for_another_system_does_not_fail_the_run
+--- old
+verdict.kind == run.CAUGHT or verdict.elsewhere for verdict in verdicts
+--- new
+verdict.kind in (run.CAUGHT, run.SKIP) for verdict in verdicts
+--- end
+
+=== the count takes in a mutation for another system
+file: src/seeitfail/cli.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_os.py
+expect: FAILED tests/test_os.py::test_a_mutation_for_another_system_does_not_fail_the_run
+--- old
+    here = [verdict for verdict in verdicts if not verdict.elsewhere]
+--- new
+    here = verdicts
+--- end
+
+=== a system that is none of the three is let through
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_os.py
+expect: FAILED tests/test_os.py::test_invalid_os_names_all_three[plan9]
+--- old
+        if SYSTEMS.keys() >= set(chosen):
+--- new
+        if True:
+--- end
+
+=== a system that is none of the three counts as Linux
+file: src/seeitfail/run.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_os.py
+expect: FAILED tests/test_os.py::test_this_system_is_named_as_a_spec_names_it[freebsd14-freebsd14]
+--- old
+        sys.platform, sys.platform
+--- new
+        sys.platform, "linux"
 --- end

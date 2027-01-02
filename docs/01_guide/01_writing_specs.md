@@ -60,7 +60,7 @@ if amount > paid * 2:
 | `timeout` | no | Seconds the command may run, with or without the change. It replaces the limit described in [How it works](../00_overview/01_how_it_works.md). |
 | `junit` | no | Where the command writes JUnit XML reports, as a pattern such as `build/test-results/**/*.xml`, below the folder the command runs in. The failing tests are then read from the reports. |
 | `note` | no | Anything a person reading the spec should know. seeitfail ignores it. |
-| `os` | no | One or more of `windows`, `linux` and `macos`. On other systems, `run` skips the mutation without failing or counting it as caught. |
+| `os` | no | The systems the mutation is for: one or more of `windows`, `linux` and `macos`. See [a mutation for one system](#a-mutation-for-one-system). |
 
 The name, after `===`, describes the break. It must be unique within the spec.
 
@@ -121,6 +121,37 @@ project root is, in order:
 
 A line break in the old or new text matches the file's own, so the same
 spec works on files with LF or CRLF line breaks.
+
+## A mutation for one system
+
+Some guards exist on one system only, such as a check for a Windows path, and
+their tests are skipped on the others. There, a mutation of one would read
+MISSED. Name the systems it is for:
+
+```text
+=== a path on another drive is refused
+file: backup/paths.py
+cmd: pytest tests/test_paths.py
+expect: FAILED tests/test_paths.py::test_another_drive_is_refused
+os: windows
+--- old
+if path.drive != root.drive:
+--- new
+if False:
+--- end
+```
+
+On any other system, `run` leaves it out and does not run its command. It
+counts neither as caught nor against the run:
+
+```console
+SKIP a path on another drive is refused: for Windows only, and this is Linux
+
+2 of 2 caught, 1 for another system
+```
+
+More than one is written `os: linux, macos`, or as a list in JSON. `check`
+reads the mutation on every system.
 
 ## Choosing a good mutation
 

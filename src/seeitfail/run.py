@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import pathlib
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from seeitfail import edit, process, runners
-from seeitfail.spec import Mutation, Spec, current_os
+from seeitfail.spec import SYSTEMS, Mutation, Spec
 
 CAUGHT = "CAUGHT"
 MISSED = "MISSED"
@@ -31,9 +32,18 @@ class Verdict:
     detail: str = ""
     failures: tuple[str, ...] = ()
     """The failing tests a CAUGHT run named."""
+    elsewhere: bool = False
+    """Whether the mutation is for another system, so that leaving it out is no failure."""
 
     def __str__(self) -> str:
         return f"{self.kind} {self.name}" + (f": {self.detail}" if self.detail else "")
+
+
+def this_system() -> str:
+    """This system as a mutation's ``os`` names it, or as Python does when it is none of those."""
+    return {"win32": "windows", "cygwin": "windows", "darwin": "macos"}.get(
+        sys.platform, sys.platform
+    )
 
 
 def hang_limit(clean_seconds: float | None) -> float | None:
@@ -126,6 +136,7 @@ def run_spec(
 ) -> list[Verdict]:
     """Run every mutation in [spec] and return the verdicts.
 
+    One for another system (its ``os``) is left out, and its command not run.
     Each distinct command first runs once with nothing changed, and must
     pass: a command that already fails would make every mutation of it look
     caught.  Afterwards each command that ran a mutation, unless it is a
@@ -139,14 +150,12 @@ def run_spec(
     took: dict[tuple[str, str | tuple[str, ...]], float] = {}
     ran: dict[tuple[str, str | tuple[str, ...]], Mutation] = {}
     verdicts: list[Verdict] = []
-    this_os = current_os()
+    here = this_system()
     for mutation in spec.mutations:
-        if mutation.os and this_os not in mutation.os:
-            verdict = Verdict(
-                SKIP,
-                mutation.name,
-                f"only for {', '.join(mutation.os)} (this is {this_os})",
-            )
+        if mutation.os and here not in mutation.os:
+            only = " and ".join(SYSTEMS[name] for name in mutation.os)
+            said = f"for {only} only, and this is {SYSTEMS.get(here, here)}"
+            verdict = Verdict(SKIP, mutation.name, said, elsewhere=True)
             verdicts.append(verdict)
             say(str(verdict))
             continue
