@@ -415,8 +415,8 @@ def missing_expectations(expect: Sequence[str], output: str) -> list[str]:
 
 
 _TIMED_EXPECT = re.compile(
-    r"\(\d+(?:\.\d+)?m?s\)|\[(?:<\s*)?\d+(?:\.\d+)? ms\]"
-    r"|\(\d+(?:\.\d+)? seconds\)\.|after \d+(?:\.\d+)? seconds\."
+    r"\(\d+(?:\.\d+)?m?s\)|\[(?:<\s*)?\d+(?:\.\d+)? m?s\]"
+    r"|\(\d+(?:\.\d+)? seconds\)\.|after \d+(?:\.\d+)? seconds(?: with \d+ issues?)?\."
 )
 
 

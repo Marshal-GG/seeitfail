@@ -223,6 +223,7 @@ expect: Failed Refunds.Tests.RefundTest.NeedsApproval
 ```
 
 - `dotnet test` prints `Failed <test name> [<duration>]` for each failing test.
+  Leave out the time in brackets, such as `[137 ms]` or `[1 s]`.
   The summary starts with `Failed!` and is not a test failure line.
 - A C# compiler error such as `error CS0029:` is reported as a compile error,
   not a failing test.
@@ -243,6 +244,8 @@ expect: Test Case 'RefundTests.testNeedsApproval' failed
 
 - XCTest reports a failing case with `Test Case '<name>' failed (<duration>).`
 - Swift Testing reports a failing test with `✘ Test <name> failed after <duration>.`
+  Leave out the whole suffix, including any issue count, for example
+  `after 0.001 seconds with 1 issue.`
 - When the package cannot be compiled, SwiftPM reports
   `error: emit-module command failed with exit code 1`.
 - `seeitfail check` reads the Swift files in the package's `Tests` folder (in
