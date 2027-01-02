@@ -1,15 +1,92 @@
-about: Convert refuses markers inside old or new text when writing plain text.
+about: A spec converted to the other format says what the first one does, or is refused.
 
 === convert refuses marker line in old or new text
 file: src/seeitfail/convert.py
-cmd: pytest tests/test_convert.py -k marker
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
 expect: FAILED tests/test_convert.py::test_refuses_marker_in_old_or_new
 --- old
-            for line in value.splitlines():
-                if line.rstrip() in _MARKERS:
-                    raise SpecError(
+    return f'a line reading "{marker}"' if marker else ""
 --- new
-            for line in value.splitlines():
-                if False:
-                    raise SpecError(
+    return ""
+--- end
+
+=== a line break in a field of one line is written
+file: src/seeitfail/convert.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_refuses_newline_in_single_line_field
+--- old
+        return "a line break" if "\n" in value or "\r" in value else ""
+--- new
+        return ""
+--- end
+
+=== a converted spec is not read back
+file: src/seeitfail/convert.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_refuses_what_would_read_back_as_something_else[fields0-mutation "limit", field "expect"]
+--- old
+    _read_back(original, suffix, content, base)
+--- new
+    pass
+--- end
+
+=== a field of a mutation is not written
+file: src/seeitfail/convert.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_every_field_of_a_spec_is_kept
+--- old
+            elif key not in ("name", "file", "old", "new", "cmd") and value is not None:
+--- new
+            elif False:
+--- end
+
+=== convert writes one format under the other's name
+file: src/seeitfail/cli.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_out_is_a_new_file_of_the_other_format
+--- old
+    if args.out is not None and args.out.suffix.lower() != suffix:
+--- new
+    if False:
+--- end
+
+=== convert replaces a file
+file: src/seeitfail/cli.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_out_is_a_new_file_of_the_other_format
+--- old
+    _new_file(args.out)
+    suffix, content
+--- new
+    suffix, content
+--- end
+
+=== comments are left out without a word
+file: src/seeitfail/cli.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_comments_that_json_cannot_hold_are_told
+--- old
+    left = convert.comments(args.spec) if suffix == ".json" else 0
+--- new
+    left = 0
+--- end
+
+=== code that starts with # counts as a comment
+file: src/seeitfail/convert.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_comments_that_json_cannot_hold_are_told
+--- old
+    return len(re.findall(r"^\s*#", outside, re.M))
+--- new
+    return len(re.findall(r"^\s*#", source, re.M))
+--- end
+
+=== a spec sent to a file takes the console's characters
+file: src/seeitfail/cli.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_convert.py
+expect: FAILED tests/test_convert.py::test_a_spec_sent_to_a_file_is_the_one_out_writes
+--- old
+    if not sys.stdout.isatty() and hasattr(sys.stdout, "reconfigure"):
+--- new
+    if False:
 --- end

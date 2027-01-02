@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
+import os
 import pathlib
+import subprocess
+import sys
 
 import pytest
 
 from seeitfail import cli, convert, spec
+
+from support import mutation, write_spec
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 
@@ -97,7 +103,7 @@ def test_refuses_marker_in_old_or_new(tmp_path: pathlib.Path) -> None:
         ),
         encoding="utf-8",
     )
-    with pytest.raises(spec.SpecError, match='has marker.*"old"'):
+    with pytest.raises(spec.SpecError, match=r'has marker.*"old"'):
         convert.convert_spec(src, root=tmp_path)
 
 
@@ -120,7 +126,7 @@ def test_refuses_newline_in_single_line_field(tmp_path: pathlib.Path) -> None:
         ),
         encoding="utf-8",
     )
-    with pytest.raises(spec.SpecError, match='bad note.*"note"'):
+    with pytest.raises(spec.SpecError, match=r'bad note.*"note"'):
         convert.convert_spec(src, root=tmp_path)
 
 
@@ -154,3 +160,110 @@ def test_cli_stdout_and_out_preserves_original(
     assert out.read_text(encoding="utf-8") == stdout
     assert src.read_text(encoding="utf-8") == original_text
     assert cli.main(["convert", str(src), "--out", str(src)]) == 2
+
+
+def test_every_field_of_a_spec_is_kept(tmp_path: pathlib.Path) -> None:
+    full = {
+        "format": 1,
+        "about": "Refunds: who may make one.",
+        "root": "backend",
+        "junit": "reports/*.xml",
+        "mutations": [
+            {
+                "name": "every field",
+                "file": "refunds.py",
+                "old": "if not approved:\n    raise\n",
+                "new": "if False:\n    raise\n",
+                "cmd": ["C:\\tools\\run.exe", "it's", 'say "hi"', "two words"],
+                "expect": ["● refund \u203a needs approval", "not ok"],
+                "cwd": "tests",
+                "timeout": 2.5,
+                "junit": "own/*.xml",
+                "note": "# is no comment here",
+                "os": ["linux", "macos"],
+            },
+            {
+                "name": "the others",
+                "file": "a.py",
+                "old": "a",
+                "new": "",
+                "cmd": "make",
+                "os": "macos",
+            },
+        ],
+    }
+    source = tmp_path / "full.json"
+    source.write_text(json.dumps(full), encoding="utf-8")
+    original = spec.load(source, tmp_path)
+    plain = spec.Mutation(name="", file="", old="", new="", cmd="")
+    left_out = [
+        field.name
+        for field in dataclasses.fields(plain)
+        if getattr(original.mutations[0], field.name) == getattr(plain, field.name)
+    ]
+    assert not left_out, f"give the spec above a value for {left_out}"
+
+    _, text = convert.convert_spec(source, root=tmp_path)
+    (tmp_path / "full.txt").write_text(text, encoding="utf-8")
+    _, back = convert.convert_spec(tmp_path / "full.txt", root=tmp_path)
+    (tmp_path / "back.json").write_text(back, encoding="utf-8")
+    for written in ("full.txt", "back.json"):
+        again = spec.load(tmp_path / written, tmp_path)
+        assert dataclasses.replace(again, path=source) == original, written
+
+
+@pytest.mark.parametrize(
+    ("fields", "named"),
+    [
+        ({"expect": [" a space before it"]}, r'mutation "limit", field "expect"'),
+        ({"old": "a\x0cb"}, r'mutation "limit", field "old"'),
+        ({"timeout": 1e-7}, r'"timeout" in mutation "limit"'),
+    ],
+)
+def test_refuses_what_would_read_back_as_something_else(tmp_path, fields, named) -> None:
+    entry = {"name": "limit", "file": "a.py", "old": "a", "new": "b", "cmd": ["pytest"], **fields}
+    path = write_spec(tmp_path / "odd.json", entry)
+    with pytest.raises(spec.SpecError, match=named):
+        convert.convert_spec(path, root=tmp_path)
+    path = write_spec(tmp_path / "about.json", mutation(), about=" a space before it")
+    with pytest.raises(spec.SpecError, match=r'the spec, field "about"'):
+        convert.convert_spec(path, root=tmp_path)
+
+
+def test_out_is_a_new_file_of_the_other_format(tmp_path, capsys) -> None:
+    source = write_spec(tmp_path / "one.json", mutation(cmd=("pytest",)))
+    kept = tmp_path / "kept.txt"
+    kept.write_text("reviewed\n", encoding="utf-8")
+    assert cli.main(["convert", str(source), "--out", str(kept)]) == 2
+    assert kept.read_text(encoding="utf-8") == "reviewed\n"
+    assert cli.main(["convert", str(source), "--out", str(tmp_path / "two.json")]) == 2
+    assert not (tmp_path / "two.json").exists()
+    assert "converts to a .txt file" in capsys.readouterr().err
+
+    assert cli.main(["convert", str(source), "--out", str(tmp_path / "new" / "one.txt")]) == 0
+    assert "1 mutation written to" in capsys.readouterr().out
+    assert spec.load(tmp_path / "new" / "one.txt", tmp_path).mutations
+
+
+def test_comments_that_json_cannot_hold_are_told(tmp_path, capsys) -> None:
+    source = tmp_path / "one.txt"
+    source.write_text(
+        "# Why these matter.\n=== flip\nfile: a.py\ncmd: pytest\n  # The cap is next.\n"
+        "--- old\n# code, not a comment\n--- new\n# code too\n--- end\n",
+        encoding="utf-8",
+    )
+    assert cli.main(["convert", str(source)]) == 0
+    printed = capsys.readouterr()
+    assert json.loads(printed.out)["mutations"][0]["old"] == "# code, not a comment"
+    assert printed.err == "seeitfail: JSON has no comments: 2 comment lines left out\n"
+
+
+def test_a_spec_sent_to_a_file_is_the_one_out_writes(tmp_path) -> None:
+    # Windows gives a program whose output goes to a file the characters of its console.
+    source = write_spec(tmp_path / "one.json", mutation(expect=("● refund \u203a needs approval",)))
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    command = [sys.executable, "-m", "seeitfail", "convert", str(source)]
+    printed = subprocess.run(command, env=env, capture_output=True, check=True).stdout
+    assert cli.main(["convert", str(source), "--out", str(tmp_path / "one.txt")]) == 0
+    assert printed == (tmp_path / "one.txt").read_bytes()
+    assert "● refund \u203a needs approval".encode() in printed

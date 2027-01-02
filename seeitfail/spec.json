@@ -40,6 +40,14 @@
       "new": "        if False:",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_spec.py"],
       "expect": ["FAILED tests/test_spec.py::test_paths_start_at_the_top_of_the_git_repository"]
+    },
+    {
+      "name": "a spec in another encoding ends in a traceback",
+      "file": "src/seeitfail/spec.py",
+      "old": "    except UnicodeDecodeError as exc:\n        raise SpecError(f\"{path} is not UTF-8 text\") from exc\n",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_spec.py"],
+      "expect": ["FAILED tests/test_spec.py::test_a_spec_in_another_encoding_is_refused"]
     }
   ]
 }

@@ -174,3 +174,11 @@ def test_a_relative_root_in_a_spec_is_below_the_project_root(tmp_path):
     (tmp_path / "app").mkdir()
     path = write_spec(tmp_path / "spec.json", mutation(), root="app")
     assert os.path.samefile(spec.load(path, tmp_path).root, tmp_path / "app")
+
+
+def test_a_spec_in_another_encoding_is_refused(tmp_path, capsys):
+    # What Windows PowerShell 5 writes when a command's output goes to a file.
+    path = tmp_path / "wide.txt"
+    path.write_bytes("=== a\n".encode("utf-16"))
+    assert cli.main(["check", str(path)]) == 2
+    assert "is not UTF-8 text" in capsys.readouterr().err

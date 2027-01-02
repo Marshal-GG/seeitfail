@@ -1,6 +1,6 @@
 # Writing specs
 
-<!-- atlasx: describes src/seeitfail/spec.py -->
+<!-- atlasx: describes src/seeitfail/spec.py src/seeitfail/convert.py -->
 
 A spec is a file that lists mutations. Write it in plain text (`.txt`) or in
 JSON (`.json`): both hold the same fields. Text is easier to write by hand,
@@ -112,20 +112,21 @@ The first mutation above, in JSON:
 
 ## Converting between JSON and plain text
 
-`seeitfail convert SPEC` converts a `.json` spec to plain text or a `.txt`
-spec to JSON, and prints the result without touching the original file:
+`seeitfail convert` prints a `.json` spec in plain text, and a `.txt` spec in
+JSON. `--out` writes it to a new file instead:
 
 ```sh
 seeitfail convert seeitfail/refunds.json
 seeitfail convert seeitfail/refunds.json --out seeitfail/refunds.txt
 ```
 
-A command stored as a list becomes `cmd:`, and a shell string becomes
-`shell:`. Before printing or writing anything, the converted spec is read
-back to confirm it matches the original. If a JSON spec holds something plain
-text cannot represent (such as a `--- end` line inside `old` or `new`, or a
-line break inside a single-line field), the command refuses and names the
-mutation and field.
+- The spec it reads stays as it is. Keep only one of the two in the
+  `seeitfail` folder, or every mutation runs twice.
+- The new spec is read back first, and must say exactly what the old one does.
+  What plain text cannot hold, such as a line reading `--- end` in the code, is
+  refused, with the mutation and the field it is in.
+- JSON has no comments, so the ones in a text spec are left out, and `convert`
+  says how many. A `note` keeps what they say.
 
 ## Where paths start
 

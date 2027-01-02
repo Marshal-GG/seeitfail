@@ -16,6 +16,7 @@ import os
 import pathlib
 import re
 import shlex
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import NoReturn
 
@@ -127,27 +128,33 @@ def find(patterns: list[str], root: pathlib.Path) -> list[pathlib.Path]:
     return [chosen[key] for key in sorted(chosen)]
 
 
-def load(path: pathlib.Path, root: pathlib.Path | None = None) -> Spec:
-    """Read and check the spec at [path].
-
-    The spec's own ``root`` is relative to [root]; without one, to the top
-    of the git repository the spec is in.
-    """
+def read(path: pathlib.Path) -> dict:
+    """What the spec at [path] says, in the shape of a JSON spec; ``load`` checks it."""
     try:
         # utf-8-sig, because some Windows editors start a file with a byte
         # order mark.
         text = path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise SpecError(f"cannot read {path}: {exc.strerror or exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise SpecError(f"{path} is not UTF-8 text") from exc
     if path.suffix.lower() == ".txt":
-        data = _parse_text(path, text)
-    else:
-        try:
-            data = json.loads(text)
-        except json.JSONDecodeError as exc:
-            raise SpecError(
-                f"{path}: not valid JSON: {exc.msg} (line {exc.lineno}, column {exc.colno})"
-            ) from exc
+        return _parse_text(path, text)
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SpecError(
+            f"{path}: not valid JSON: {exc.msg} (line {exc.lineno}, column {exc.colno})"
+        ) from exc
+
+
+def load(path: pathlib.Path, root: pathlib.Path | None = None) -> Spec:
+    """Read and check the spec at [path].
+
+    The spec's own ``root`` is relative to [root]; without one, to the top
+    of the git repository the spec is in.
+    """
+    data = read(path)
     if not isinstance(data, dict):
         raise SpecError(f'{path}: expected a JSON object with a "mutations" list')
     _no_unknown_fields(path, data, _SPEC_FIELDS, "the spec")
@@ -196,6 +203,16 @@ def split_command(text: str) -> list[str]:
     lexer.commenters = ""
     lexer.escape = ""
     return list(lexer)
+
+
+def join_command(words: Sequence[str]) -> str:
+    """The one line that ``split_command`` splits into [words]."""
+    return " ".join(
+        word
+        if word and not re.search(r"[\s'\"]", word)
+        else "'" + word.replace("'", "'\"'\"'") + "'"
+        for word in words
+    )
 
 
 def _parse_text(path: pathlib.Path, text: str) -> dict:

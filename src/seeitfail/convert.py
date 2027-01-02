@@ -1,188 +1,126 @@
-"""Convert a spec file between JSON (.json) and plain text (.txt)."""
+"""Writing a spec in the other format: JSON as plain text, and plain text as JSON.
+
+Both formats are read into the same ``Spec``, and that is the proof: what is
+written is read back, and has to say exactly what the first spec does.
+"""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import pathlib
 import re
 import tempfile
 
 from seeitfail import spec
-from seeitfail.spec import SpecError
+from seeitfail.spec import Spec, SpecError
 
 _MARKERS = frozenset({"--- old", "--- new", "--- end"})
-_SINGLE_LINE_FIELDS = ("name", "file", "cwd", "junit", "note")
 
 
-def convert_spec(
-    path: pathlib.Path, *, root: pathlib.Path | None = None
-) -> tuple[str, str]:
-    """Return ``(suffix, content)`` with [path] converted to the other spec format.
+def convert_spec(path: pathlib.Path, *, root: pathlib.Path | None = None) -> tuple[str, str]:
+    """Return ``(suffix, content)`` with the spec at [path] in the other format.
 
-    Raises ``SpecError`` if [path] is not a valid ``.txt`` or ``.json`` spec, or
-    if the text format cannot faithfully represent a field from a JSON spec.
+    [root] is what the spec is loaded with.  Raises SpecError when [path] is
+    not a valid spec, or when plain text cannot hold what a JSON one says.
     """
     suffix = path.suffix.lower()
     if suffix not in spec.SPEC_SUFFIXES:
         raise SpecError(f"{path}: expected a .json or .txt spec file")
-
-    original = spec.load(path, root)
-    raw_text = path.read_text(encoding="utf-8-sig")
+    base = root if root is not None else spec.project_root(path)
+    original = spec.load(path, base)
+    data = spec.read(path)
     if suffix == ".json":
-        raw = json.loads(raw_text)
-        target_suffix = ".txt"
-        content = _to_text(path, raw, original)
+        _refuse_what_text_cannot_hold(path, data)
+        suffix, content = ".txt", text(data)
     else:
-        raw = spec._parse_text(path, raw_text)
-        target_suffix = ".json"
-        content = _to_json(raw)
-
-    _verify_round_trip(path, target_suffix, content, original, root)
-    return target_suffix, content
-
-
-def _to_json(raw: dict) -> str:
-    data: dict = {}
-    for key in ("format", "about", "root", "junit"):
-        if key in raw:
-            data[key] = raw[key]
-    data["mutations"] = [_json_mutation(m) for m in raw["mutations"]]
-    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        # In the order the guide shows them, with the code beside its file.
+        first = ("name", "file", "old", "new")
+        mutations = [{**{key: one[key] for key in first}, **one} for one in data["mutations"]]
+        content = json.dumps({**data, "mutations": mutations}, indent=2, ensure_ascii=False) + "\n"
+        suffix = ".json"
+    _read_back(original, suffix, content, base)
+    return suffix, content
 
 
-def _json_mutation(raw: dict) -> dict:
-    order = ("name", "file", "old", "new", "cmd", "expect", "cwd", "timeout", "junit", "note")
-    return {key: raw[key] for key in order if key in raw}
+def text(data: dict) -> str:
+    """[data], in the shape of a JSON spec, in the plain-text format.
 
-
-def _to_text(path: pathlib.Path, raw: dict, original: spec.Spec) -> str:
-    for key in ("about", "root", "junit"):
-        if key in raw and _has_newline(raw[key]):
-            raise SpecError(
-                f'{path}: the spec field "{key}" contains a line break, '
-                "which the text format cannot represent"
-            )
-
-    lines: list[str] = []
-    for key in ("format", "about", "root", "junit"):
-        if key in raw:
-            lines.append(f"{key}: {raw[key]}")
+    Some of what JSON can say, plain text cannot, and comes out as something
+    else, so whoever asks for it reads it back.
+    """
+    lines = [f"{key}: {value}" for key, value in data.items() if key != "mutations"]
     if lines:
         lines.append("")
-
-    for raw_m, mutation in zip(raw["mutations"], original.mutations, strict=True):
-        owner = f'mutation "{mutation.name}"'
-        for field in _SINGLE_LINE_FIELDS:
-            if field in raw_m and _has_newline(raw_m[field]):
-                raise SpecError(
-                    f'{path}: {owner}, field "{field}" contains a line break, '
-                    "which the text format cannot represent"
-                )
-        for text in mutation.expect:
-            if _has_newline(text):
-                raise SpecError(
-                    f'{path}: {owner}, field "expect" contains a line break, '
-                    "which the text format cannot represent"
-                )
-        for block_field in ("old", "new"):
-            value = getattr(mutation, block_field)
-            if "\r" in value:
-                raise SpecError(
-                    f'{path}: {owner}, field "{block_field}" contains a carriage return, '
-                    "which the text format cannot represent"
-                )
-            for line in value.splitlines():
-                if line.rstrip() in _MARKERS:
-                    raise SpecError(
-                        f'{path}: {owner}, field "{block_field}" contains a line reading '
-                        f'"{line.rstrip()}", which the text format cannot represent'
-                    )
-
-        lines.append(f"=== {mutation.name}")
-        lines.append(f"file: {mutation.file}")
-        if isinstance(mutation.cmd, str):
-            if _has_newline(mutation.cmd):
-                raise SpecError(
-                    f'{path}: {owner}, field "cmd" contains a line break, '
-                    "which the text format cannot represent"
-                )
-            lines.append(f"shell: {mutation.cmd}")
-        else:
-            for word in mutation.cmd:
-                if _has_newline(word):
-                    raise SpecError(
-                        f'{path}: {owner}, field "cmd" contains a line break, '
-                        "which the text format cannot represent"
-                    )
-            quoted = " ".join(_quote_word(word) for word in mutation.cmd)
-            try:
-                reparsed = spec.split_command(quoted)
-            except ValueError as exc:
-                raise SpecError(
-                    f'{path}: {owner}, field "cmd" cannot be represented in text format: {exc}'
-                ) from exc
-            if tuple(reparsed) != mutation.cmd:
-                raise SpecError(
-                    f'{path}: {owner}, field "cmd" cannot be represented accurately in text format'
-                )
-            lines.append(f"cmd: {quoted}")
-        for text in mutation.expect:
-            lines.append(f"expect: {text}")
-        if "cwd" in raw_m:
-            lines.append(f"cwd: {raw_m['cwd']}")
-        if "timeout" in raw_m and raw_m["timeout"] is not None:
-            lines.append(f"timeout: {raw_m['timeout']}")
-        if "junit" in raw_m:
-            lines.append(f"junit: {raw_m['junit']}")
-        if "note" in raw_m:
-            lines.append(f"note: {raw_m['note']}")
-        lines += ["--- old", mutation.old, "--- new", mutation.new, "--- end", ""]
+    for mutation in data["mutations"]:
+        cmd = mutation["cmd"]
+        lines += [f"=== {mutation['name']}", f"file: {mutation['file']}"]
+        lines.append(f"shell: {cmd}" if isinstance(cmd, str) else f"cmd: {spec.join_command(cmd)}")
+        for key, value in mutation.items():
+            if key == "expect":
+                lines += [
+                    f"expect: {one}" for one in ([value] if isinstance(value, str) else value)
+                ]
+            elif key == "os":
+                lines.append(f"os: {value if isinstance(value, str) else ', '.join(value)}")
+            elif key not in ("name", "file", "old", "new", "cmd") and value is not None:
+                lines.append(f"{key}: {value}")
+        lines += ["--- old", mutation["old"], "--- new", mutation["new"], "--- end", ""]
     return "\n".join(lines)
 
 
-def _quote_word(word: str) -> str:
-    if word and not re.search(r"""[\s'"]""", word):
-        return word
-    return "'" + word.replace("'", "'\"'\"'") + "'"
+def comments(path: pathlib.Path) -> int:
+    """How many comment lines the text spec at [path] has; JSON has no place for them."""
+    source = path.read_text(encoding="utf-8-sig")
+    outside = re.sub(r"^\s*--- old\s*$.*?^--- end\s*$", "", source, flags=re.M | re.S)
+    return len(re.findall(r"^\s*#", outside, re.M))
 
 
-def _has_newline(value: object) -> bool:
-    return isinstance(value, str) and ("\n" in value or "\r" in value)
+def _refuse_what_text_cannot_hold(path: pathlib.Path, data: dict) -> None:
+    """Raise SpecError for a line break or a marker in the wrong place, and say where it is."""
+    fields = {key: value for key, value in data.items() if key != "mutations"}
+    owners = [("the spec", fields)]
+    owners += [(f'mutation "{mutation["name"]}"', mutation) for mutation in data["mutations"]]
+    for owner, fields in owners:
+        for key, value in fields.items():
+            for one in value if isinstance(value, list) else [value]:
+                wrong = _unwritable(one, code=key in ("old", "new")) if isinstance(one, str) else ""
+                if wrong:
+                    raise SpecError(
+                        f'{path}: {owner}, field "{key}" contains {wrong}, '
+                        "which the text format cannot represent"
+                    )
 
 
-def _verify_round_trip(
-    source_path: pathlib.Path,
-    target_suffix: str,
-    content: str,
-    original: spec.Spec,
-    root: pathlib.Path | None,
-) -> None:
-    with tempfile.TemporaryDirectory(prefix="seeitfail-convert-") as folder:
-        candidate = pathlib.Path(folder) / f"spec{target_suffix}"
-        candidate.write_text(content, encoding="utf-8", newline="")
+def _unwritable(value: str, *, code: bool) -> str:
+    """What in [value] a text spec has no way to write, or an empty string."""
+    if not code:
+        return "a line break" if "\n" in value or "\r" in value else ""
+    if "\r" in value:
+        return "a carriage return"
+    marker = next((line.rstrip() for line in value.split("\n") if line.rstrip() in _MARKERS), "")
+    return f'a line reading "{marker}"' if marker else ""
+
+
+def _read_back(original: Spec, suffix: str, content: str, base: pathlib.Path) -> None:
+    """Raise SpecError, and say where, unless [content] reads as the very spec [original] is."""
+    with tempfile.TemporaryDirectory(prefix="seeitfail-") as folder:
+        path = pathlib.Path(folder) / f"spec{suffix}"
+        path.write_text(content, encoding="utf-8", newline="")
         try:
-            loaded = spec.load(candidate, root if root is not None else original.root)
+            again = spec.load(path, base)
         except SpecError as exc:
-            raise SpecError(
-                f"{source_path}: converted spec could not be read back: {exc}"
-            ) from exc
-
-    if loaded.about != original.about:
-        raise SpecError(
-            f'{source_path}: field "about" did not round-trip in {target_suffix} format'
-        )
-    if len(loaded.mutations) != len(original.mutations):
-        raise SpecError(f"{source_path}: mutation count changed during conversion")
-    for before, after in zip(original.mutations, loaded.mutations, strict=True):
-        if before == after:
-            continue
-        for field in ("file", "old", "new", "cmd", "expect", "cwd", "timeout", "junit", "note"):
-            if getattr(before, field) != getattr(after, field):
+            said = str(exc).replace(str(path), "the new spec")
+            raise SpecError(f"{original.path} cannot be converted: {said}") from exc
+    pairs = [
+        (f'mutation "{before.name}"', before, after)
+        for before, after in zip(original.mutations, again.mutations, strict=False)
+    ]
+    pairs.append(("the spec", original, dataclasses.replace(again, path=original.path)))
+    for owner, before, after in pairs:
+        for field in dataclasses.fields(before):
+            if getattr(before, field.name) != getattr(after, field.name):
                 raise SpecError(
-                    f'{source_path}: mutation "{before.name}", field "{field}" '
-                    f"did not round-trip in {target_suffix} format"
+                    f'{original.path}: {owner}, field "{field.name}" would read back '
+                    f"as something else from a {suffix} file"
                 )
-        raise SpecError(
-            f'{source_path}: mutation "{before.name}", field "name" '
-            f"did not round-trip in {target_suffix} format"
-        )

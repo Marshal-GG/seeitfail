@@ -15,7 +15,7 @@ import re
 import tempfile
 from collections.abc import Sequence
 
-from seeitfail import run, runners, spec
+from seeitfail import convert, run, runners, spec
 from seeitfail.spec import Mutation
 
 
@@ -152,37 +152,17 @@ def render(about: str, mutations: Sequence[Mutation], *, as_json: bool = False) 
     ``--- end`` would end its block early and come back changed, so that spec
     is written as JSON instead.
     """
+    data = {"about": about, "mutations": [_entry(m) for m in mutations]}
     if not as_json:
-        text = _text(about, mutations)
+        text = convert.text(data)
         if _reads_back(text, ".txt", mutations):
             return text
-    data = {"about": about, "mutations": [_entry(m) for m in mutations]}
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
 def needs_json(text: str) -> bool:
     """Whether [text], from ``render``, is a JSON spec."""
     return text.startswith("{")
-
-
-def _text(about: str, mutations: Sequence[Mutation]) -> str:
-    """[mutations] in the plain-text spec format."""
-    lines = [f"about: {about}", ""]
-    for mutation in mutations:
-        words = mutation.cmd if isinstance(mutation.cmd, tuple) else (mutation.cmd,)
-        lines += [f"=== {mutation.name}", f"file: {mutation.file}"]
-        lines.append(f"cmd: {' '.join(_quoted(word) for word in words)}")
-        lines += [f"expect: {text}" for text in mutation.expect]
-        if mutation.cwd:
-            lines.append(f"cwd: {mutation.cwd}")
-        lines += ["--- old", mutation.old, "--- new", mutation.new, "--- end", ""]
-    return "\n".join(lines)
-
-
-def _quoted(word: str) -> str:
-    if word and not re.search(r"""[\s'"]""", word):
-        return word
-    return "'" + word.replace("'", "'\"'\"'") + "'"
 
 
 def _entry(mutation: Mutation) -> dict:

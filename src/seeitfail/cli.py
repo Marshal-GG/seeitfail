@@ -262,18 +262,20 @@ def _parser() -> argparse.ArgumentParser:
     convert_command = commands.add_parser(
         "convert",
         parents=[shared],
-        help="convert a spec between JSON and plain text",
+        help="print a spec in the other format, JSON or plain text",
         description=(
-            "Convert a .json spec to .txt, or a .txt spec to .json.  Prints the result, "
-            "or writes it to --out without changing the original file."
+            "Print a .json spec in plain text, or a .txt spec in JSON.  The spec it reads stays "
+            "as it is, and what it prints is read back first, to be the same spec."
         ),
     )
-    convert_command.add_argument("spec", type=pathlib.Path, metavar="SPEC", help="spec file to convert")
+    convert_command.add_argument(
+        "spec", type=pathlib.Path, metavar="SPEC", help="the spec to convert, .json or .txt"
+    )
     convert_command.add_argument(
         "--out",
         type=pathlib.Path,
         metavar="FILE",
-        help="write the converted spec to FILE instead of printing it",
+        help="write it to FILE, a new file, instead of printing it",
     )
     convert_command.set_defaults(handler=_convert)
     return parser
@@ -474,7 +476,7 @@ def _from_commit(args: argparse.Namespace) -> int:
         say(f"left alone {line}")
     written = result.mutations
     if written and args.out is None:
-        sys.stdout.write(trial.render(result.about, written))
+        _print_spec(trial.render(result.about, written))
     where = ""
     if written and args.out is not None:
         where = f", in {_shown(_write_spec(args.out, result.about, written))}"
@@ -484,6 +486,14 @@ def _from_commit(args: argparse.Namespace) -> int:
         + ("; review the spec before you keep it" if written else "")
     )
     return 0 if written and len(written) == total else 1
+
+
+def _print_spec(text: str) -> None:
+    # Sent to a file, it has to be the spec that --out would write; Windows would otherwise
+    # write it in the console's characters, with CRLF.
+    if not sys.stdout.isatty() and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    sys.stdout.write(text)
 
 
 def _new_file(out: pathlib.Path | None) -> None:
@@ -648,16 +658,25 @@ def _time(seconds: float) -> str:
 
 
 def _convert(args: argparse.Namespace) -> int:
-    source = args.spec
-    root = args.root.resolve() if args.root else None
-    if args.out is not None and args.out.resolve() == source.resolve():
-        raise UsageError(f"--out must be a different file from {source}")
-    _suffix, content = convert.convert_spec(source, root=root)
-    if args.out is not None:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(content, encoding="utf-8", newline="")
+    _new_file(args.out)
+    suffix, content = convert.convert_spec(
+        args.spec, root=args.root.resolve() if args.root else None
+    )
+    if args.out is not None and args.out.suffix.lower() != suffix:
+        raise UsageError(f"{args.spec} converts to a {suffix} file, so --out cannot be {args.out}")
+    if args.out is None:
+        _print_spec(content)
     else:
-        print(content, end="")
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(content, encoding="utf-8", newline="\n")
+        count = len(spec.load(args.out, args.out.parent).mutations)
+        print(
+            f"{_count(count, 'mutation')} written to {_shown(args.out)}; "
+            f"{_shown(args.spec)} is as it was: keep only one of the two"
+        )
+    left = convert.comments(args.spec) if suffix == ".json" else 0
+    if left:
+        _error(f"JSON has no comments: {_count(left, 'comment line')} left out")
     return 0
 
 
