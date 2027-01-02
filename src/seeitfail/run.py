@@ -132,10 +132,15 @@ def judge(
 
 
 def run_spec(
-    spec: Spec, *, baseline: bool = True, report: Callable[[str], None] | None = None
+    spec: Spec,
+    *,
+    baseline: bool = True,
+    fail_fast: bool = False,
+    report: Callable[[str], None] | None = None,
 ) -> list[Verdict]:
     """Run every mutation in [spec] and return the verdicts.
 
+    With [fail_fast], stop after the first MISSED verdict, then restore as usual.
     One for another system (its ``os``) is left out, and its command not run.
     Each distinct command first runs once with nothing changed, and must
     pass: a command that already fails would make every mutation of it look
@@ -174,6 +179,8 @@ def run_spec(
                 ran[key] = mutation
         verdicts.append(verdict)
         say(str(verdict))
+        if fail_fast and verdict.kind == MISSED:
+            break
     for mutation in ran.values():
         if not runners.restore_run_needed(mutation.cmd):
             continue

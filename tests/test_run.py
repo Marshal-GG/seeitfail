@@ -422,3 +422,21 @@ def test_a_run_ended_by_sigterm_puts_the_file_back(tmp_path):
     proc.send_signal(signal.SIGTERM)
     assert proc.wait(timeout=20) == 130
     assert (root / "guard.txt").read_text() == GUARD
+
+
+def test_fail_fast_skips_other_os_and_restores_before_stopping(tmp_path, monkeypatch, capsys):
+    root = guarded(tmp_path)
+    other_os = "linux" if run.this_system() != "linux" else "windows"
+    path = write_spec(
+        root / "spec.json",
+        mutation("other OS", os=(other_os,)),
+        mutation("caught"),
+        mutation("missed", old="other = 1", new="other = 2"),
+        mutation("later"),
+    )
+    assert cli.main(["run", str(path), "--root", str(root), "--fail-fast"]) == 1
+    assert (root / "guard.txt").read_text() == GUARD
+    output = capsys.readouterr().out
+    assert "MISSED missed" in output
+    assert "1 not run" in output
+    assert "CAUGHT later" not in output

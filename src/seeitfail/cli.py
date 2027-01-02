@@ -110,6 +110,11 @@ def _parser() -> argparse.ArgumentParser:
         "(only when you have just seen it pass)",
     )
     run_command.add_argument(
+        "--fail-fast",
+        action="store_true",
+        help="stop after the first mutation no test catches",
+    )
+    run_command.add_argument(
         "--low-priority",
         action="store_true",
         help="run at low priority, so the computer stays responsive",
@@ -308,9 +313,12 @@ def _run(args: argparse.Namespace) -> int:
             verdicts = run.run_spec(
                 one,
                 baseline=not args.no_baseline,
+                fail_fast=args.fail_fast,
                 report=lambda line, indent=indent: print(indent + paint.line(line), flush=True),
             )
             results.append((one, verdicts))
+            if args.fail_fast and any(v.kind == run.MISSED for v in verdicts):
+                break
 
     print()
     if several:
@@ -323,7 +331,11 @@ def _run(args: argparse.Namespace) -> int:
                     print(f"    {paint.line(str(verdict))}")
         print()
     every = [verdict for _, verdicts in results for verdict in verdicts]
-    print(paint.count(_caught(every), _all_caught(every)))
+    not_run = sum(len(one.mutations) for one in specs) - sum(
+        v.kind != run.UNRESTORED for v in every
+    )
+    summary = _caught(every) + (f", {not_run} not run" if not_run else "")
+    print(paint.count(summary, _all_caught(every)))
     return 0 if _all_caught(every) else 1
 
 
