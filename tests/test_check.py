@@ -404,6 +404,9 @@ def test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale(tmp_path):
         _pytest("FAILED tests/test_limits.py::test_gone"), tmp_path
     ) == ['no test or class is named "test_gone" in tests/test_limits.py']
     assert runners.pytest_stale_names(
+        _pytest("FAILED tests/test_limits.py::TestGro::test_inside"), tmp_path
+    ) == ['no test or class is named "TestGro" in tests/test_limits.py']
+    assert runners.pytest_stale_names(
         _pytest("FAILED tests/test_limits.py::TestGroup::test_gone"), tmp_path
     ) == ['no test or class is named "test_gone" in tests/test_limits.py']
     assert runners.pytest_stale_names(
