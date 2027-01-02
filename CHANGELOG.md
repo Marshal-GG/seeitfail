@@ -4,6 +4,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+## 2027.1.0 (2027-01-02)
+
 - `seeitfail convert SPEC` prints a JSON spec in plain text, or a plain-text
   spec in JSON; `--out` writes it to a new file. What it writes is read back
   first, and must say exactly what the first spec does.
