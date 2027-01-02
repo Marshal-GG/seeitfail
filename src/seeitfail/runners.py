@@ -30,6 +30,7 @@ PYTEST = "pytest"
 UNITTEST = "unittest"
 GO = "go test"
 NODE = "node --test"
+BUN = "bun test"
 GRADLE = "gradle"
 JEST = "jest"
 VITEST = "vitest"
@@ -68,6 +69,8 @@ _NODE_NO_TEST = re.compile(
     r"\s*(?:✖ failing tests:|(?:not ok \d+ - |✖ )\S+\.[cm]?[jt]sx?(?: \([\d.]+ms\))?)\s*$"
 )
 
+_BUN_FAILURE = re.compile(r"^\s*(?:\(fail\)|✗) \S")
+
 # A line that reports a failing test, for each runner.
 _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     FLUTTER: lambda line: "[E]" in line and not _DART_LOADING.search(line),
@@ -84,6 +87,7 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     NODE: lambda line: (
         line.lstrip().startswith(("not ok ", "✖ ")) and not _NODE_NO_TEST.match(line)
     ),
+    BUN: lambda line: _BUN_FAILURE.match(line) is not None,
     JEST: lambda line: line.lstrip().startswith("● ") and "Test suite failed to run" not in line,
     VITEST: lambda line: line.lstrip().startswith("FAIL ") and " > " in line,
     CARGO: lambda line: (
@@ -105,6 +109,7 @@ _COMPILE_ERROR = {
     DART: re.compile(r'^\s*Failed to load "', re.M),
     # Node names its version last when a test file ends before its tests can run.
     NODE: re.compile(r"^(?:# )?Node\.js v\d", re.M),
+    BUN: re.compile(r"^# Unhandled error between tests$", re.M),
     GRADLE: re.compile(r"> Task \S*:compile\S* FAILED|Execution failed for task '\S*:compile\S*'"),
     GO: re.compile(r"\[(?:build|setup) failed\]"),
     PYTEST: re.compile(r"ERROR collecting |^ImportError while loading conftest", re.M),
@@ -204,6 +209,11 @@ def kind(cmd: str | Sequence[str]) -> str:
         return GO
     if "node" in programs and "--test" in found:
         return NODE
+    if any(
+        _program(word) == "bun" and found[index + 1] == "test"
+        for index, word in enumerate(found[:-1])
+    ):
+        return BUN
     if programs & {"gradlew", "gradle"}:
         return GRADLE
     if "jest" in programs:
@@ -234,7 +244,11 @@ def failing_tests(runner: str, output: str) -> list[str]:
     if runner == GO:
         output = _go_text(output)
     checks = [_FAILURE_LINE[runner]] if runner in _FAILURE_LINE else list(_FAILURE_LINE.values())
-    return [line.strip() for line in output.splitlines() if any(check(line) for check in checks)]
+    lines = [line.strip() for line in output.splitlines() if any(check(line) for check in checks)]
+    if runner == BUN:
+        # Keep the failure marker and name, not Bun's changing elapsed time.
+        return [without_durations(line).strip() for line in lines]
+    return lines
 
 
 def _go_text(output: str) -> str:
@@ -352,7 +366,7 @@ def why(cmd: str | Sequence[str], outcome: process.Outcome) -> str:
 
 def named(lines: Sequence[str]) -> str:
     """The first failing test on [lines], from ``failing_tests``, and how many more there are."""
-    marks = re.compile(r"^(?:(?:not ok|✖) (?:\d+ - )?|● |FAIL\s+)")
+    marks = re.compile(r"^(?:(?:not ok|✖) (?:\d+ - )?|\(fail\) |✗ |● |FAIL\s+)")
     tests = list(dict.fromkeys(marks.sub("", without_durations(line)).strip() for line in lines))
     more = f" and {len(tests) - 1} more" if len(tests) > 1 else ""
     return tests[0][:_MOST_SAID] + more
@@ -417,11 +431,11 @@ def missing_expectations(expect: Sequence[str], output: str) -> list[str]:
 
 
 # How long a test took, as the runners write it: in round brackets by go and node, in square ones
-# by dotnet, in up to two units (``[1 m 2 s]``), and in words by XCTest and by Swift Testing,
-# which counts the test's issues after it.
+# by bun (``[0.90ms]``) and by dotnet, in up to two units (``[1 m 2 s]``), and in words by XCTest
+# and by Swift Testing, which counts the test's issues after it.
 _TIMED_EXPECT = re.compile(
     r"\(\d+(?:\.\d+)?m?s\)"
-    r"|\[(?:<\s*)?\d+(?:\.\d+)? (?:h|m?s|m)(?: \d+ [ms])?\]"
+    r"|\[(?:<\s*)?\d+(?:\.\d+)? ?(?:h|m?s|m)(?: \d+ [ms])?\]"
     r"|\(\d+(?:\.\d+)? seconds\)\."
     r"|after \d+(?:\.\d+)? seconds(?: with \d+ issues?(?: \(including [^()]*\))?)?\."
 )

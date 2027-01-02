@@ -2,6 +2,14 @@
   "about": "What each test runner prints, and the checks that read test files without running them.",
   "mutations": [
     {
+      "name": "Bun failing tests are no longer recognized",
+      "file": "src/seeitfail/runners.py",
+      "old": "    BUN: lambda line: _BUN_FAILURE.match(line) is not None,",
+      "new": "    BUN: lambda line: False,",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_bun_failure_names_and_load_errors"]
+    },
+    {
       "name": "a failure marker no longer has to share the name's line",
       "file": "src/seeitfail/runners.py",
       "old": "        if text not in FAILURE_MARKERS and not any(text in line for line in failing)",
