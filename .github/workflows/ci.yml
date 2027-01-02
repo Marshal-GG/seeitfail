@@ -91,7 +91,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
-      - run: npm ci
+      # Jest needs none of its packages' install scripts, so none of them runs here.
+      - run: npm ci --ignore-scripts
         working-directory: examples/jest
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
       - run: dart pub get
