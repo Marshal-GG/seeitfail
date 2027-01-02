@@ -38,10 +38,28 @@
       ]
     },
     {
+      "name": "a dotnet duration in minutes or hours is not reported",
+      "file": "src/seeitfail/runners.py",
+      "old": "(?:h|m?s|m)(?: \\d+ [ms])?\\]",
+      "new": "m?s\\]",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ]
+    },
+    {
       "name": "a dotnet duration in seconds is not reported",
       "file": "src/seeitfail/runners.py",
-      "old": " m?s\\]",
-      "new": " ms\\]",
+      "old": "(?:h|m?s|m)(?:",
+      "new": "(?:h|ms|m)(?:",
       "cmd": [
         "python",
         "-m",
@@ -58,8 +76,26 @@
     {
       "name": "a Swift duration with an issue count is not reported",
       "file": "src/seeitfail/runners.py",
-      "old": "(?: with \\d+ issues?)?\\.",
+      "old": "(?: with \\d+ issues?(?: \\(including [^()]*\\))?)?\\.",
       "new": "\\.",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_dotnet_and_swift_durations_are_reported_and_removed"
+      ]
+    },
+    {
+      "name": "a Swift duration with a known issue among its issues is not reported",
+      "file": "src/seeitfail/runners.py",
+      "old": "(?: \\(including [^()]*\\))?",
+      "new": "",
       "cmd": [
         "python",
         "-m",

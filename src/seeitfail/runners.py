@@ -414,9 +414,14 @@ def missing_expectations(expect: Sequence[str], output: str) -> list[str]:
 # which has drifted from the code is found in seconds.
 
 
+# How long a test took, as the runners write it: in round brackets by go and node, in square ones
+# by dotnet, in up to two units (``[1 m 2 s]``), and in words by XCTest and by Swift Testing,
+# which counts the test's issues after it.
 _TIMED_EXPECT = re.compile(
-    r"\(\d+(?:\.\d+)?m?s\)|\[(?:<\s*)?\d+(?:\.\d+)? m?s\]"
-    r"|\(\d+(?:\.\d+)? seconds\)\.|after \d+(?:\.\d+)? seconds(?: with \d+ issues?)?\."
+    r"\(\d+(?:\.\d+)?m?s\)"
+    r"|\[(?:<\s*)?\d+(?:\.\d+)? (?:h|m?s|m)(?: \d+ [ms])?\]"
+    r"|\(\d+(?:\.\d+)? seconds\)\."
+    r"|after \d+(?:\.\d+)? seconds(?: with \d+ issues?(?: \(including [^()]*\))?)?\."
 )
 
 

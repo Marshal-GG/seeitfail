@@ -905,8 +905,15 @@ def test_check_reports_expect_durations_without_running(tmp_path):
 def test_dotnet_and_swift_durations_are_reported_and_removed():
     for failure, duration in (
         ("Failed NeedsApproval", "[1 s]"),
+        ("Failed NeedsApproval", "[1 m 2 s]"),
+        ("Failed NeedsApproval", "[2 m]"),
+        ("Failed NeedsApproval", "[1 h 3 m]"),
         ('✘ Test "needs approval" failed', "after 0.001 seconds with 1 issue."),
         ('✘ Test "needs approval" failed', "after 2 seconds with 3 issues."),
+        (
+            '✘ Test "needs approval" failed',
+            "after 0.001 seconds with 2 issues (including 1 known issue).",
+        ),
     ):
         line = f"{failure} {duration}"
         assert runners.timed_expects(mutation(expect=(line,)))
@@ -923,6 +930,7 @@ def test_timed_expects_only_reports_duration_shapes():
         "retry after 3 attempts",
         "retry after 3 seconds with backoff",
         "expected [1 step]",
+        "expected [2 h 1]",
     )
     timed = ("case (12s)", "case [1.25 ms]", "case after 2 seconds.", "✖ caps (1.234ms)")
     found = runners.timed_expects(mutation(expect=stable + timed))
