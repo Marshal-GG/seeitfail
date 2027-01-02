@@ -21,9 +21,12 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 - `check` no longer takes what a `go test` flag is given, such as the pattern
   in `-run '.*Refund'`, for a package that does not exist.
 - `check` reports an `expect` that holds a duration of `dotnet test` in
-  seconds or minutes, or one of Swift Testing with its number of issues.
-- A spec that is not UTF-8 text is refused by name, where it used to end in a
-  Python error.
+  seconds or minutes, or one of Swift Testing with its number of issues. A
+  parameter in a pytest test's name, such as `test_ttl[30 ms]`, no longer
+  counts as one.
+- On Windows, the spec that `from-commit` prints can be sent to a file: it is
+  UTF-8, as `--out` writes it. A spec in another encoding is refused by name,
+  where it used to end in a Python error.
 
 ## 2026.12.7 (2026-12-29)
 

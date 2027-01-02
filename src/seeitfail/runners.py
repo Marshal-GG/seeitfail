@@ -71,7 +71,7 @@ _NODE_NO_TEST = re.compile(
 
 # With colour on, bun writes ✗ for (fail).  Other programs do too, such as a build that failed, so
 # that line counts only with the time a test of bun's took at its end.
-_BUN_FAILURE = re.compile(r"^\s*(?:\(fail\) \S|✗ \S.* \[\d+\.\d+ms\]$)")
+_BUN_FAILURE = re.compile(r"^\s*(?:\(fail\) \S|✗ \S.* \[\d+\.\d\dms\]$)")
 
 # A line that reports a failing test, for each runner.
 _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
@@ -432,12 +432,13 @@ def missing_expectations(expect: Sequence[str], output: str) -> list[str]:
 # which has drifted from the code is found in seconds.
 
 
-# How long a test took, as the runners write it: in round brackets by go and node, in square ones
-# by bun (``[0.90ms]``) and by dotnet, in up to two units (``[1 m 2 s]``), and in words by XCTest
-# and by Swift Testing, which counts the test's issues after it.
+# How long a test took, as the runners write it: in round brackets by go and node; in square ones,
+# after a space, by bun (``[0.90ms]``) and by dotnet, in up to two units (``[1 m 2 s]``); in words
+# by XCTest, and by Swift Testing, which counts the test's issues after it.  A parameter in the
+# name of a pytest test, such as ``test_ttl[30 s]``, has no space before it.
 _TIMED_EXPECT = re.compile(
     r"\(\d+(?:\.\d+)?m?s\)"
-    r"|\[(?:<\s*)?\d+(?:\.\d+)? ?(?:h|m?s|m)(?: \d+ [ms])?\]"
+    r"|(?<!\S)\[(?:\d+\.\d\dms|(?:<\s*)?\d+(?:\.\d+)? (?:h|m?s|m)(?: \d+ [ms])?)\]"
     r"|\(\d+(?:\.\d+)? seconds\)\."
     r"|after \d+(?:\.\d+)? seconds(?: with \d+ issues?(?: \(including [^()]*\))?)?\."
 )

@@ -28,7 +28,7 @@
     {
       "name": "a build that failed counts as a failing test of bun",
       "file": "src/seeitfail/runners.py",
-      "old": "(?:\\(fail\\) \\S|✗ \\S.* \\[\\d+\\.\\d+ms\\]$)",
+      "old": "(?:\\(fail\\) \\S|✗ \\S.* \\[\\d+\\.\\d\\dms\\]$)",
       "new": "(?:\\(fail\\)|✗) \\S",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_a_build_that_failed_is_no_test_of_bun"]
