@@ -32,6 +32,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
   TargetPlatform.windows) [E]`. flutter test adds that to the name itself, so
   no test file holds it. `from-commit` now also reads a variant that holds
   brackets, such as `(variant: Size(800.0, 600.0))`.
+- A Dart test's name may write a character by its code, such as `\u2019`: it
+  is read as that character, and `check` no longer calls the test gone.
 
 ## 2026.12.7 (2026-12-29)
 

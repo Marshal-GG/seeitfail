@@ -1532,6 +1532,20 @@ def _read_dart_test_names(path: pathlib.Path, _mtime: int, _size: int) -> frozen
     return frozenset(names)
 
 
+# What a backslash stands for in a Dart string: a character by its code, a control character, or
+# the very character after it.
+_DART_ESCAPE = re.compile(
+    r"\\(?:u\{0*([0-9A-Fa-f]{1,5}|10[0-9A-Fa-f]{4})\}|u([0-9A-Fa-f]{4})|x([0-9A-Fa-f]{2})|(.))",
+    re.S,
+)
+_DART_CONTROL = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f", "v": "\v"}
+
+
+def _dart_character(escape: re.Match[str]) -> str:
+    code = escape[1] or escape[2] or escape[3]
+    return chr(int(code, 16)) if code else _DART_CONTROL.get(escape[4], escape[4])
+
+
 def dart_title(source: str) -> str | None:
     """The text of the Dart string literals [source] starts with, one after another.
 
@@ -1548,8 +1562,9 @@ def dart_title(source: str) -> str | None:
         body = piece[1:-1]
         if re.search(r"(?<!\\)\$", body):
             return None
-        name += re.sub(r"\\(.)", lambda m: "\n" if m.group(1) == "n" else m.group(1), body)
-    return name
+        name += _DART_ESCAPE.sub(_dart_character, body)
+    # Dart writes a character beyond U+FFFF as two halves too.
+    return name.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
 def _program(word: str) -> str:

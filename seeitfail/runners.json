@@ -672,6 +672,22 @@
       "new": "",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_touched.py::test_a_dart_title_is_read_as_dart_reads_it"],
       "expect": ["FAILED tests/test_touched.py::test_a_dart_title_is_read_as_dart_reads_it"]
+    },
+    {
+      "name": "a character a Dart title writes by its code is read as letters",
+      "file": "src/seeitfail/runners.py",
+      "old": "        name += _DART_ESCAPE.sub(_dart_character, body)",
+      "new": "        name += re.sub(r\"\\\\(.)\", r\"\\1\", body)",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_touched.py::test_a_dart_title_may_write_a_character_by_its_code"],
+      "expect": ["FAILED tests/test_touched.py::test_a_dart_title_may_write_a_character_by_its_code"]
+    },
+    {
+      "name": "the two halves of a character in a Dart title stay apart",
+      "file": "src/seeitfail/runners.py",
+      "old": "    return name.encode(\"utf-16\", \"surrogatepass\").decode(\"utf-16\", \"replace\")",
+      "new": "    return name",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_touched.py::test_a_dart_title_may_write_a_character_by_its_code"],
+      "expect": ["FAILED tests/test_touched.py::test_a_dart_title_may_write_a_character_by_its_code"]
     }
   ]
 }

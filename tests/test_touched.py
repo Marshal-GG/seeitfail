@@ -176,6 +176,12 @@ def test_a_dart_title_is_read_as_dart_reads_it():
     assert dart(text) == ["a\\b it's 'c' $5"]
 
 
+def test_a_dart_title_may_write_a_character_by_its_code():
+    text = "test('a\\u2019s \\x41 \\u{1F600} \\uD83D\\uDE00 \\\\u2019', () {\n  HERE();\n});\n"
+
+    assert dart(text) == ["a\u2019s A \U0001f600 \U0001f600 \\u2019"]
+
+
 @pytest.mark.parametrize("title", ["'caps $amount'", "'caps ' + amount", "title"])
 def test_a_dart_title_worked_out_as_it_runs_is_not_a_name(title):
     assert dart(f"test({title}, () {{\n  HERE();\n}});\n") == [""]
