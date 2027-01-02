@@ -124,6 +124,19 @@ def _go(*expect: str, run: str | None = "^TestNow$"):
     return mutation("x", "a", "b", file="x.go", cmd=cmd, expect=expect)
 
 
+def test_go_patterns_starting_with_a_dot_are_not_packages(tmp_path):
+    _go_package(tmp_path)
+    for flag in ("-run", "-skip", "-bench", "-fuzz", "-list"):
+        cmd = ("go", "test", flag, ".*Now$", "./pkg")
+        assert runners.go_stale_names(mutation(cmd=cmd), tmp_path) == [], flag
+    assert runners.go_stale_names(mutation(cmd="go test -run=.* ./pkg"), tmp_path) == []
+    assert runners.go_stale_names(_go(run=".*Gone$"), tmp_path) == [
+        "-run .*Gone$ matches no test, so nothing would run"
+    ]
+    missing = mutation(cmd=("go", "test", "-run", ".*", "./missing"))
+    assert runners.go_stale_names(missing, tmp_path) == ["no package missing"]
+
+
 def test_a_go_mutation_naming_a_renamed_test_is_stale(tmp_path):
     # A -run pattern that matches no test runs nothing, and go test answers
     # "ok"; an expected "--- FAIL:" naming a test that is gone is never met.

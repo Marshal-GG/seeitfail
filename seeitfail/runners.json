@@ -58,6 +58,14 @@
       "expect": ["FAILED tests/test_check.py::test_a_flutter_mutation_naming_a_renamed_test_is_stale"]
     },
     {
+      "name": "a go test pattern is read as a package",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if word in (\"-run\", \"-skip\", \"-bench\", \"-fuzz\", \"-list\"):",
+      "new": "        if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_go_patterns_starting_with_a_dot_are_not_packages"]
+    },
+    {
       "name": "a go -run pattern that matches nothing is not noticed",
       "file": "src/seeitfail/runners.py",
       "old": "    if run is not None and not any(re.search(run.split(\"/\")[0], name) for name in declared):",

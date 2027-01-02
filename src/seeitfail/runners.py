@@ -499,7 +499,13 @@ def go_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     go = _index(found, "go")
     if found[go + 1 : go + 2] == ["-C"] and len(found) > go + 2:
         cwd = cwd / found[go + 2]
-    packages = [word for word in found[_index(found, "test") + 1 :] if word.startswith(".")]
+    packages = []
+    args = iter(found[_index(found, "test") + 1 :])
+    for word in args:
+        if word in ("-run", "-skip", "-bench", "-fuzz", "-list"):
+            next(args, None)  # A pattern such as .* starts with a dot too.
+        elif word.startswith("."):
+            packages.append(word)
     folders: list[pathlib.Path] = []
     for package in packages or ["./..."]:
         if package.endswith("..."):
