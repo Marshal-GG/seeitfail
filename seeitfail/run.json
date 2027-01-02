@@ -96,6 +96,24 @@
       "new": "        if False:\n            raise",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py::test_what_fails_after_the_file_was_changed_is_not_called_unchangeable"],
       "expect": ["FAILED tests/test_run.py::test_what_fails_after_the_file_was_changed_is_not_called_unchangeable"]
+    },
+    {
+      "name": "fail fast continues after a missed mutation",
+      "file": "src/seeitfail/run.py",
+      "old": "        if fail_fast and verdict.kind == MISSED:\n            break",
+      "new": "        if False:\n            break",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_run.py::test_fail_fast_skips_other_os_and_restores_before_stopping"
+      ],
+      "expect": [
+        "FAILED tests/test_run.py::test_fail_fast_skips_other_os_and_restores_before_stopping"
+      ]
     }
   ]
 }

@@ -10,6 +10,9 @@ MISSED a refund cannot exceed the payment
 ```
 
 It exits with status 0 only when every mutation was caught.
+Use `seeitfail run --fail-fast` to stop at the first MISSED mutation.
+Mutations for another OS do not stop the run. Files are restored before exit,
+and the final count includes mutations not run.
 
 In a terminal, each verdict comes in its colour: CAUGHT green, MISSED and
 UNRESTORED red, WRONG REASON and SKIP yellow, and the count green when
