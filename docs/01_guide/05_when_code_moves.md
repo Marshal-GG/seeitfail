@@ -19,6 +19,7 @@ STALE a refund needs approval: the "old" text is not in billing/refunds.py
 `check` runs nothing and takes seconds. For each mutation it makes sure that:
 
 - the file exists, and the old text appears in it exactly once;
+- if `cwd` is set, that folder exists under the spec's root;
 - for pytest, python -m unittest, Jest, Vitest, node --test, go test, cargo
   test, RSpec, Gradle, Maven, PHPUnit, dotnet test, swift test, flutter and
   dart: the tests named in `expect` still exist (see
