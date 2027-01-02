@@ -60,6 +60,7 @@ if amount > paid * 2:
 | `timeout` | no | Seconds the command may run, with or without the change. It replaces the limit described in [How it works](../00_overview/01_how_it_works.md). |
 | `junit` | no | Where the command writes JUnit XML reports, as a pattern such as `build/test-results/**/*.xml`, below the folder the command runs in. The failing tests are then read from the reports. |
 | `note` | no | Anything a person reading the spec should know. seeitfail ignores it. |
+| `os` | no | One or more of `windows`, `linux` and `macos`. On other systems, `run` skips the mutation without failing or counting it as caught. |
 
 The name, after `===`, describes the break. It must be unique within the spec.
 

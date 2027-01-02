@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from seeitfail import edit, process, runners
-from seeitfail.spec import Mutation, Spec
+from seeitfail.spec import Mutation, Spec, current_os
 
 CAUGHT = "CAUGHT"
 MISSED = "MISSED"
@@ -139,7 +139,17 @@ def run_spec(
     took: dict[tuple[str, str | tuple[str, ...]], float] = {}
     ran: dict[tuple[str, str | tuple[str, ...]], Mutation] = {}
     verdicts: list[Verdict] = []
+    this_os = current_os()
     for mutation in spec.mutations:
+        if mutation.os and this_os not in mutation.os:
+            verdict = Verdict(
+                SKIP,
+                mutation.name,
+                f"only for {', '.join(mutation.os)} (this is {this_os})",
+            )
+            verdicts.append(verdict)
+            say(str(verdict))
+            continue
         key = (mutation.cwd, mutation.cmd)
         if baseline and key not in clean:
             outcome = process.run(mutation.cmd, spec.root / mutation.cwd, timeout=mutation.timeout)

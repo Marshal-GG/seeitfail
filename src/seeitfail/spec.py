@@ -16,23 +16,25 @@ import os
 import pathlib
 import re
 import shlex
+import sys
 from dataclasses import dataclass
 from typing import NoReturn
 
 FORMAT = 1
+OPERATING_SYSTEMS = ("windows", "linux", "macos")
 DEFAULT_FOLDER = "seeitfail"
 SPEC_SUFFIXES = (".txt", ".json")
 
 _SPEC_FIELDS = ("format", "about", "root", "junit", "mutations")
 _REQUIRED = ("name", "file", "old", "new", "cmd")
-_OPTIONAL = ("expect", "cwd", "timeout", "junit", "note")
+_OPTIONAL = ("expect", "cwd", "timeout", "junit", "note", "os")
 _TEXT_FIELDS = ("name", "file", "old", "new", "cwd", "junit", "note")
 
 # The fields of a text spec: its own, before the first mutation, and a
 # mutation's.  "cmd" gives a command's words, run directly, and "shell" a
 # line for the system shell; both become a JSON spec's "cmd".
 _TEXT_SPEC_FIELDS = ("format", "about", "root", "junit")
-_TEXT_MUTATION_FIELDS = ("file", "cmd", "shell", "expect", "cwd", "timeout", "junit", "note")
+_TEXT_MUTATION_FIELDS = ("file", "cmd", "shell", "expect", "cwd", "timeout", "junit", "note", "os")
 _TEXT_FIELD = re.compile(r"([a-z]+):(.*)")
 
 
@@ -58,6 +60,7 @@ class Mutation:
     timeout: float | None = None
     junit: str | None = None
     note: str = ""
+    os: tuple[str, ...] = ()
 
     @property
     def command_text(self) -> str:
@@ -275,6 +278,9 @@ def _parse_text(path: pathlib.Path, text: str) -> dict:
         if key == "expect":
             target.setdefault("expect", []).append(value)
             continue
+        if key == "os":
+            target.setdefault("os", []).extend(re.split(r"[,\s]+", value.strip()) if value.strip() else [])
+            continue
         if key in ("cmd", "shell"):
             if "cmd" in target:
                 fail(number, 'a mutation has one command: "cmd" or "shell", given once')
@@ -336,6 +342,7 @@ def _mutation(path: pathlib.Path, index: int, raw: object, junit: str | None) ->
         timeout=_timeout(path, owner, raw.get("timeout")),
         junit=raw.get("junit", junit),
         note=raw.get("note", ""),
+        os=_os(path, owner, raw.get("os")),
     )
 
 
@@ -372,3 +379,30 @@ def _no_unknown_fields(
                 f'{path}: {owner} has a field "{key}" that seeitfail does not know; '
                 f"the fields it reads are: {', '.join(allowed)}"
             )
+
+
+def current_os() -> str:
+    """The current operating system name used by the mutation ``os`` field."""
+    if sys.platform.startswith("win") or sys.platform == "cygwin":
+        return "windows"
+    if sys.platform == "darwin":
+        return "macos"
+    return "linux"
+
+
+def _os(path: pathlib.Path, owner: str, value: object) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    raw = [value] if isinstance(value, str) else value
+    if not isinstance(raw, list) or not raw or not all(isinstance(x, str) for x in raw):
+        raise SpecError(
+            f'{path}: "os" in {owner} must name one or more of: {", ".join(OPERATING_SYSTEMS)}'
+        )
+    chosen = tuple(dict.fromkeys(x.strip().lower() for x in raw))
+    bad = [x for x in chosen if x not in OPERATING_SYSTEMS]
+    if bad:
+        raise SpecError(
+            f'{path}: "os" in {owner} has unknown system {", ".join(repr(b) for b in bad)}; '
+            f'allowed: {", ".join(OPERATING_SYSTEMS)}'
+        )
+    return chosen
