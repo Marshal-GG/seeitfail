@@ -852,3 +852,11 @@ def test_bun_failure_names_and_load_errors():
     assert runners.compile_error("bun test", compile_error)
     assert not runners.compile_error("bun test", runtime_error)
     assert runners.why("bun test", _ended(runtime_error)) == "throws SyntaxError"
+
+
+def test_a_build_that_failed_is_no_test_of_bun():
+    # Behind a command it does not know, every runner's failure lines are read.
+    unknown = runners.kind("npm test")
+    assert runners.failing_tests(unknown, "✗ Build failed in 215ms\n") == []
+    for line in ("(fail) refund > caps [0.90ms]", "✗ refund > caps [0.90ms]"):
+        assert runners.failing_tests(unknown, line) == [line]

@@ -9,6 +9,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
   first, and must say exactly what the first spec does.
 - A mutation can be for Windows, Linux or macOS only, with the field `os`. On
   any other system `seeitfail run` leaves it out, and passes without it.
+- `bun test` names the tests that failed, and a test file that stops before
+  its tests run is reported as a compile error.
 - `cargo test --quiet` names the tests that failed, and `check` finds an
   expected one that is gone.
 - An error in unittest's `setUpClass`, `setUpModule` and the like no longer

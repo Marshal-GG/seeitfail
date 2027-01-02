@@ -10,6 +10,30 @@
       "expect": ["FAILED tests/test_runners.py::test_bun_failure_names_and_load_errors"]
     },
     {
+      "name": "a Bun test file that does not load is no compile error",
+      "file": "src/seeitfail/runners.py",
+      "old": "    BUN: re.compile(r\"^# Unhandled error between tests$\", re.M),\n",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_bun_failure_names_and_load_errors"]
+    },
+    {
+      "name": "a script that bun runs counts as bun test",
+      "file": "src/seeitfail/runners.py",
+      "old": "        _program(word) == \"bun\" and found[index + 1] == \"test\"",
+      "new": "        _program(word) == \"bun\" and \"test\" in found",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_bun_failure_names_and_load_errors"]
+    },
+    {
+      "name": "a build that failed counts as a failing test of bun",
+      "file": "src/seeitfail/runners.py",
+      "old": "(?:\\(fail\\) \\S|✗ \\S.* \\[\\d+\\.\\d+ms\\]$)",
+      "new": "(?:\\(fail\\)|✗) \\S",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_build_that_failed_is_no_test_of_bun"]
+    },
+    {
       "name": "a failure marker no longer has to share the name's line",
       "file": "src/seeitfail/runners.py",
       "old": "        if text not in FAILURE_MARKERS and not any(text in line for line in failing)",

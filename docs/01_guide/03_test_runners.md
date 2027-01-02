@@ -116,14 +116,14 @@ cmd: bun test test/refunds.test.ts
 expect: (fail) a refund needs approval
 ```
 
-- Bun writes `(fail) <name>` to a pipe, and may use `✗` with colour enabled.
-  Use the failure marker and name from the output, without a duration such
-  as `[0.90ms]`. A passing test starts with a different marker.
-- A file that stops before its tests can run prints
-  `# Unhandled error between tests`. It is reported as a compile error, not
-  as a failing test.
-- An ordinary exception inside a test still has the failing test's marker
-  and is not a compile error.
+- bun prints `(fail) <suite> > <test>` for each failing test, or `✗` instead
+  of `(fail)` with colour on. Leave out the duration after the name, such as
+  `[0.90ms]`.
+- A test file that stops before its tests run, on a syntax error for
+  instance, prints `# Unhandled error between tests`. It is reported as a
+  compile error, not a failing test.
+- `check` does not read bun's test files, so it cannot say that an expected
+  test is gone.
 
 ## Gradle, and JUnit XML reports
 

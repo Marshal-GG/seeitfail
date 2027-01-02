@@ -69,7 +69,9 @@ _NODE_NO_TEST = re.compile(
     r"\s*(?:✖ failing tests:|(?:not ok \d+ - |✖ )\S+\.[cm]?[jt]sx?(?: \([\d.]+ms\))?)\s*$"
 )
 
-_BUN_FAILURE = re.compile(r"^\s*(?:\(fail\)|✗) \S")
+# With colour on, bun writes ✗ for (fail).  Other programs do too, such as a build that failed, so
+# that line counts only with the time a test of bun's took at its end.
+_BUN_FAILURE = re.compile(r"^\s*(?:\(fail\) \S|✗ \S.* \[\d+\.\d+ms\]$)")
 
 # A line that reports a failing test, for each runner.
 _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
