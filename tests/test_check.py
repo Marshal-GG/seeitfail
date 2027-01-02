@@ -158,7 +158,7 @@ def test_what_a_go_flag_takes_is_not_a_package(tmp_path, cmd):
     assert runners.go_stale_names(gone, tmp_path) == ['no test is named "TestThen"']
 
 
-@pytest.mark.parametrize("cmd", ["go test -C ./pkg -run .*Now .", "go -C ./pkg test -run .*Now ."])
+@pytest.mark.parametrize("cmd", ["go test -C ./pkg ./...", "go -C ./pkg test ./..."])
 def test_go_test_reads_its_packages_from_the_folder_it_changes_to(tmp_path, cmd):
     _go_package(tmp_path)
     (tmp_path / "x_test.go").write_text("package x\n\nfunc TestThen(t *testing.T) {}\n")
