@@ -19,11 +19,8 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 
 
 def _all_repo_specs() -> list[pathlib.Path]:
-    found: list[pathlib.Path] = []
-    for folder in (REPO / "seeitfail", REPO / "examples"):
-        found.extend(sorted(folder.rglob("*.txt")))
-        found.extend(sorted(folder.rglob("*.json")))
-    return found
+    folders = [REPO / "seeitfail", *(REPO / "examples").glob("*/seeitfail")]
+    return spec.find([str(folder) for folder in folders], REPO)
 
 
 @pytest.mark.parametrize("path", _all_repo_specs(), ids=lambda p: p.relative_to(REPO).as_posix())
@@ -241,7 +238,7 @@ def test_out_is_a_new_file_of_the_other_format(tmp_path, capsys) -> None:
     assert "converts to a .txt file" in capsys.readouterr().err
 
     assert cli.main(["convert", str(source), "--out", str(tmp_path / "new" / "one.txt")]) == 0
-    assert "1 mutation written to" in capsys.readouterr().out
+    assert "keep only one of the two" in capsys.readouterr().out
     assert spec.load(tmp_path / "new" / "one.txt", tmp_path).mutations
 
 

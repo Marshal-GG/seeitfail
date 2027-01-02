@@ -669,10 +669,9 @@ def _convert(args: argparse.Namespace) -> int:
     else:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(content, encoding="utf-8", newline="\n")
-        count = len(spec.load(args.out, args.out.parent).mutations)
         print(
-            f"{_count(count, 'mutation')} written to {_shown(args.out)}; "
-            f"{_shown(args.spec)} is as it was: keep only one of the two"
+            f"{_shown(args.out)} written; {_shown(args.spec)} is as it was: "
+            "keep only one of the two"
         )
     left = convert.comments(args.spec) if suffix == ".json" else 0
     if left:
