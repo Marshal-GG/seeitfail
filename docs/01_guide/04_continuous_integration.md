@@ -31,6 +31,12 @@ For `run`, set up your project first, in earlier steps, so that the commands
 in your specs work. The action installs seeitfail with pipx, which GitHub's
 runners already have.
 
+When GitHub sets `GITHUB_STEP_SUMMARY`, `seeitfail run` appends a Markdown table
+of the mutations it did not catch (spec, name, verdict and reason) and the closing
+count to the job's summary. If every mutation was caught, only the count is added.
+The step log and exit status stay the same. Outside Actions the report is unchanged
+when this variable is not set.
+
 ## pre-commit
 
 ```yaml

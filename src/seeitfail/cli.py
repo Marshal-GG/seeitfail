@@ -10,8 +10,10 @@ from __future__ import annotations
 import argparse
 import collections
 import dataclasses
+import os
 import pathlib
 import re
+import string
 import sys
 from collections.abc import Sequence
 
@@ -324,7 +326,46 @@ def _run(args: argparse.Namespace) -> int:
         print()
     every = [verdict for _, verdicts in results for verdict in verdicts]
     print(paint.count(_caught(every), _all_caught(every)))
+    _append_step_summary(results)
     return 0 if _all_caught(every) else 1
+
+
+def _summary_cell(text: str) -> str:
+    # Character references make punctuation literal, not Markdown or HTML syntax.
+    # Keep each value on one line, without terminal control characters.
+    return "".join(
+        f"&#{ord(char)};" if char in string.punctuation else char if char.isprintable() else " "
+        for char in text
+    )
+
+
+def _run_summary(results: list[tuple[Spec, list[run.Verdict]]]) -> str:
+    """The plain Markdown for an Actions step summary, without running mutations."""
+    rows = []
+    for one, verdicts in results:
+        for verdict in verdicts:
+            if verdict.kind != run.CAUGHT:
+                fields = (_shown(one.path), verdict.name, verdict.kind, verdict.detail)
+                rows.append("| " + " | ".join(_summary_cell(field) for field in fields) + " |")
+    lines = []
+    if rows:
+        lines.extend(["| Spec | Mutation | Verdict | Reason |", "| --- | --- | --- | --- |"])
+        lines.extend(rows)
+        lines.append("")
+    lines.append(_caught([verdict for _, verdicts in results for verdict in verdicts]))
+    return "\n\n" + "\n".join(lines) + "\n"
+
+
+def _append_step_summary(results: list[tuple[Spec, list[run.Verdict]]]) -> None:
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    try:
+        with pathlib.Path(path).open("a", encoding="utf-8", newline="\n") as summary:
+            summary.write(_run_summary(results))
+    except OSError as error:
+        # The summary is additional reporting, not the test verdict.
+        _error(f"cannot write GitHub step summary: {error.strerror or type(error).__name__}")
 
 
 def _tell_of_copies_left() -> None:

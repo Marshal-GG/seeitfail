@@ -7,6 +7,6 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def _plain_output(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Colour as this machine's settings would ask for it is not what the tests check."""
-    for name in ("NO_COLOR", "FORCE_COLOR"):
+    """Do not let the machine's colour or CI reporting settings affect tests."""
+    for name in ("NO_COLOR", "FORCE_COLOR", "GITHUB_STEP_SUMMARY"):
         monkeypatch.delenv(name, raising=False)
