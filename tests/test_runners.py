@@ -620,6 +620,21 @@ def test_unittest_class_and_module_fixture_errors_are_not_test_failures():
     assert runners.failing_tests("unittest", output) == [error, similar]
 
 
+def test_unittest_summary_is_no_test_behind_another_command():
+    # A run of `make test` in which only setUpClass failed, as Python 3.11 prints it.
+    output = (
+        "E\n"
+        "======================================================================\n"
+        "ERROR: setUpClass (test_demo.Broken)\n"
+        "----------------------------------------------------------------------\n"
+        "RuntimeError: no database\n\n"
+        "----------------------------------------------------------------------\n"
+        "Ran 0 tests in 0.001s\n\n"
+        "FAILED (errors=1)\n"
+    )
+    assert runners.failing_tests(runners.kind("make test"), output) == []
+
+
 def test_unittest_module_import_errors_are_not_test_failures():
     output = (
         "ERROR: tests.broken (unittest.loader._FailedTest.tests.broken)\n"

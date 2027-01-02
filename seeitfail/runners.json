@@ -258,6 +258,14 @@
       "expect": ["FAILED tests/test_runners.py::test_unittest_class_and_module_fixture_errors_are_not_test_failures"]
     },
     {
+      "name": "unittest's summary is a failing test behind another command",
+      "file": "src/seeitfail/runners.py",
+      "old": "SUBFAIL(?:ED)?\\b.*?) [^\\s(]\", line)",
+      "new": "SUBFAIL(?:ED)?\\b.*?) \\S\", line)",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_unittest_summary_is_no_test_behind_another_command"]
+    },
+    {
       "name": "unittest loader placeholder is mistaken for a real test failure",
       "file": "src/seeitfail/runners.py",
       "old": "        and \"(unittest.loader._FailedTest\" not in line",
@@ -388,8 +396,8 @@
     {
       "name": "a failing subtest of pytest is not read",
       "file": "src/seeitfail/runners.py",
-      "old": "(?:FAILED|ERROR|SUBFAIL(?:ED)?\\b.*?) \\S",
-      "new": "(?:FAILED|ERROR) \\S",
+      "old": "(?:FAILED|ERROR|SUBFAIL(?:ED)?\\b.*?) [^\\s(]",
+      "new": "(?:FAILED|ERROR) [^\\s(]",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py::test_a_failing_subtest_of_pytest_is_a_failing_test"],
       "expect": ["FAILED tests/test_runners.py::test_a_failing_subtest_of_pytest_is_a_failing_test"]
     },

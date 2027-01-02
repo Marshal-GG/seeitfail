@@ -69,8 +69,9 @@ _NODE_NO_TEST = re.compile(
 _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     FLUTTER: lambda line: "[E]" in line and not _DART_LOADING.search(line),
     DART: lambda line: "[E]" in line and not _DART_LOADING.search(line),
-    # A subtest's line begins SUBFAILED, or SUBFAIL, with what sets it apart after it.
-    PYTEST: lambda line: re.match(r"(?:FAILED|ERROR|SUBFAIL(?:ED)?\b.*?) \S", line) is not None,
+    # A subtest's line begins SUBFAILED, or SUBFAIL, with what sets it apart after it.  A name
+    # does not begin with a bracket: unittest's summary, ``FAILED (errors=1)``, is no test.
+    PYTEST: lambda line: re.match(r"(?:FAILED|ERROR|SUBFAIL(?:ED)?\b.*?) [^\s(]", line) is not None,
     UNITTEST: lambda line: (
         line.startswith(("FAIL: ", "ERROR: "))
         and "(unittest.loader._FailedTest" not in line
