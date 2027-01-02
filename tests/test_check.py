@@ -147,6 +147,8 @@ def test_go_patterns_starting_with_a_dot_are_not_packages(tmp_path):
         "go test -o ./bin/pkg.test ./pkg",
         "go test -exec ./wrapper ./pkg",
         "go test ./pkg -args ./data",
+        "go test -args ./data",
+        "go test ./pkg -update ./golden",
     ],
 )
 def test_what_a_go_flag_takes_is_not_a_package(tmp_path, cmd):

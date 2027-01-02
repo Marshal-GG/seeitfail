@@ -540,15 +540,21 @@ def go_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
         if found[flag : flag + 1] == ["-C"] and flag + 1 < len(found):
             cwd = cwd / found[flag + 1]
             test = max(test, flag + 1)
-    packages = []
+    named: list[str] = []
+    ended = False
     args = iter(found[test + 1 :])
     for word in args:
         if word in ("-args", "--args"):
             break  # The rest is for the tests themselves.
-        if _GO_TAKES_A_VALUE.fullmatch(word):
-            next(args, None)
-        elif word.startswith("."):
-            packages.append(word)
+        if word.startswith("-"):
+            ended = bool(named)
+            if _GO_TAKES_A_VALUE.fullmatch(word):
+                next(args, None)
+        elif ended:
+            break  # So is a word after the packages, which stand together.
+        else:
+            named.append(word)
+    packages = [word for word in named if word.startswith(".")]
     folders: list[pathlib.Path] = []
     for package in packages or ["./..."]:
         if package.endswith("..."):

@@ -103,7 +103,15 @@
       "old": "        if word in (\"-args\", \"--args\"):\n            break",
       "new": "        if word in (\"-args\", \"--args\"):\n            continue",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
-      "expect": ["FAILED tests/test_check.py::test_what_a_go_flag_takes_is_not_a_package[go test ./pkg -args ./data]"]
+      "expect": ["FAILED tests/test_check.py::test_what_a_go_flag_takes_is_not_a_package[go test -args ./data]"]
+    },
+    {
+      "name": "a word after go test's packages is read as one of them",
+      "file": "src/seeitfail/runners.py",
+      "old": "            ended = bool(named)",
+      "new": "            ended = False",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_what_a_go_flag_takes_is_not_a_package[go test ./pkg -update ./golden]"]
     },
     {
       "name": "the folder go test -C changes to is not followed",
