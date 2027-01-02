@@ -530,6 +530,34 @@ def test_cargo_failure_lines_match_individual_failed_tests():
     ]
 
 
+def test_cargo_terse_output_names_each_test_that_failed():
+    # Rust 1.100.1: a library's tests, run with --quiet, then the examples in its documentation.
+    output = (
+        "running 4 tests\n"
+        "tests::checkout::caps --- FAILED\n"
+        "tests::rejects_empty --- FAILED\n"
+        ". 3/4\n"
+        "tests::checkout::panics_right --- FAILED\n\n"
+        "failures:\n\n"
+        "---- tests::rejects_empty stdout ----\n"
+        "checking a list - one --- FAILED\n\n"
+        "thread 'tests::rejects_empty' (10992) panicked at src/lib.rs:29:9:\n\n"
+        "failures:\n"
+        "    tests::checkout::caps\n\n"
+        "test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out\n\n"
+        "running 2 tests\n"
+        "src/lib.rs - refund (line 9) --- FAILED\n"
+        "src/lib.rs - (line 3) --- FAILED\n"
+    )
+    assert runners.failing_tests(runners.kind("cargo test --quiet"), output) == [
+        "tests::checkout::caps --- FAILED",
+        "tests::rejects_empty --- FAILED",
+        "tests::checkout::panics_right --- FAILED",
+        "src/lib.rs - refund (line 9) --- FAILED",
+        "src/lib.rs - (line 3) --- FAILED",
+    ]
+
+
 def test_cargo_terse_failure_lines_keep_the_test_name():
     terse = "tests::refund_needs_approval --- FAILED"
     pretty = "test src/lib.rs - refund (line 2) ... FAILED"

@@ -51,7 +51,9 @@ DEFAULT_REPORTS: dict[str, str] = {
 # Node's test runner marks a failing test's line with one of these.
 FAILURE_MARKERS = ("not ok", "✖")
 
-_CARGO_TERSE = re.compile(r"(?P<path>\S+) --- FAILED")
+# What cargo test --quiet prints for a failing test, or for an example in the documentation, which
+# is named by its file, its item and its line.
+_CARGO_TERSE = re.compile(r"(?:(?P<path>\S+)|\S+ - (?:\S.* )?\(line \d+\)) --- FAILED")
 _SWIFT_XCTEST_FAILURE = re.compile(r"^\s*Test Case '.+' failed \([^)]+\)\.$")
 _SWIFT_TESTING_FAILURE = re.compile(r"^\s*✘ Test .+ failed after .+\.$")
 _PHPUNIT_FAILURE = re.compile(
@@ -672,6 +674,7 @@ def cargo_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
             match := _CARGO_FAILED_TEST.fullmatch(text.strip())
             or _CARGO_TERSE.fullmatch(text.strip())
         )
+        and match["path"]
     ]
     if not expected:
         return []

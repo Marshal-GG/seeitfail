@@ -170,6 +170,22 @@
       "expect": ["FAILED tests/test_check.py::test_cargo_terse_failure_names_are_checked"]
     },
     {
+      "name": "a documentation example that failed is not named with cargo test --quiet",
+      "file": "src/seeitfail/runners.py",
+      "old": "(?:(?P<path>\\S+)|\\S+ - (?:\\S.* )?\\(line \\d+\\)) --- FAILED",
+      "new": "(?P<path>\\S+) --- FAILED",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_cargo_terse_output_names_each_test_that_failed"]
+    },
+    {
+      "name": "a documentation example is looked for among the crate's tests",
+      "file": "src/seeitfail/runners.py",
+      "old": "(?:(?P<path>\\S+)|\\S+ - (?:\\S.* )?\\(line \\d+\\)) --- FAILED",
+      "new": "(?P<path>\\S+|\\S+ - (?:\\S.* )?\\(line \\d+\\)) --- FAILED",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_cargo_terse_failure_names_are_checked"]
+    },
+    {
       "name": "a cargo terse path loses its match",
       "file": "src/seeitfail/trial.py",
       "old": "            path = text.removesuffix(\" --- FAILED\")",

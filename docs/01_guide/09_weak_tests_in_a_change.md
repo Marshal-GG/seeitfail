@@ -109,8 +109,7 @@ for this code, or it may test a build made before the edit.
 
 seeitfail recognises a failing test in the output of the
 [runners it knows](03_test_runners.md), also behind another command such as
-`make test`. For Rust it recognises both the usual failure line and the
-`<path> --- FAILED` line from `cargo test --quiet`. When it recognises none, the edits that fail read SKIP. The missed
+`make test`. When it recognises none, the edits that fail read SKIP. The missed
 ones are still right.
 
 ## How many it tries

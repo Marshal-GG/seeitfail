@@ -368,6 +368,9 @@ def test_cargo_terse_failure_names_are_checked(tmp_path):
     _cargo_package(tmp_path)
     expected = _cargo("tests::refund_needs_approval --- FAILED", "tests::gone --- FAILED")
     assert runners.cargo_stale_names(expected, tmp_path) == ['no test is named "gone"']
+    # An example in the documentation is no function of the crate's, so it is not looked for.
+    example = _cargo("src/lib.rs - refund (line 9) --- FAILED")
+    assert runners.cargo_stale_names(example, tmp_path) == []
 
 
 def test_cargo_stale_names_check_unit_and_integration_tests(tmp_path):
