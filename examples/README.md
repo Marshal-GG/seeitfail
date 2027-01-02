@@ -12,6 +12,7 @@ whose mutations the test catches. Together they show what to write in
 | [node](node/) | node --test | nothing |
 | [dart](dart/) | dart test | `dart pub get`, in that folder |
 | [rspec](rspec/) | RSpec | `bundle install`, in that folder |
+| [dotnet](dotnet/) | dotnet test (xUnit) | .NET 10 SDK, with `DOTNET_CLI_UI_LANGUAGE=en` for English failure messages |
 
 From the top of this repository:
 

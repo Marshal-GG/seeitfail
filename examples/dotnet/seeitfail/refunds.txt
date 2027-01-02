@@ -1,0 +1,21 @@
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: Refund.cs
+cmd: dotnet test
+expect: Failed Refunds.Tests.RefundTest.NeedsApproval
+--- old
+if (!approved)
+--- new
+if (!approved && amount > paid)
+--- end
+
+=== a refund cannot exceed the payment
+file: Refund.cs
+cmd: dotnet test
+expect: Failed Refunds.Tests.RefundTest.CannotExceedPayment
+--- old
+if (amount > paid)
+--- new
+if (amount > paid * 2)
+--- end
